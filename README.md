@@ -18,6 +18,9 @@ your device. When you run out, a "Reset to 5,000" button appears.
 
 Keys: Space or Enter deal, H hit, S stand, D double, P split, Y/N insurance, M sound.
 
+The Menu (top left) has four table themes (Midnight, Emerald, Ruby, Graphite) and the rules. The
+chosen theme is saved with your credit.
+
 A hand in progress is saved with the shoe, so a reload carries on instead of losing the stake.
 
 ## Files

@@ -86,6 +86,14 @@ function checkLayout(label) {
   for (const [s, r] of zones) ok(inside(r, table, 12), `${label}: ${s} outside the table`);
   for (let i = 0; i < zones.length; i++) for (let j = i + 1; j < zones.length; j++)
     ok(!overlap(zones[i][1], zones[j][1]), `${label}: ${zones[i][0]} overlaps ${zones[j][0]}`);
+  // one centre line: the NIGHTCAP word, DEALER, the table and the bottom panel
+  const mid = r => (r.left + r.right) / 2, axis = mid(table);
+  for (const s of ['.brand>span', '.tag>span', '#panel']) {
+    const c = mid(rect(W.document.querySelector(s)));
+    ok(Math.abs(c - axis) <= 1.5, `${label}: ${s} is ${(c - axis).toFixed(1)}px off the centre line`);
+  }
+  for (const s of ['.brand svg', '.brand b']) for (const btn of ['menuBtn', 'muteBtn'])
+    ok(!overlap(rect(W.document.querySelector(s)), rect($(btn))), `${label}: ${s} runs into #${btn}`);
   for (const s of W.document.querySelectorAll('.slot')) ok(inside(rect(s), table), `${label}: a card leaves the table`);
   const hands = [...W.document.querySelectorAll('.hand')].map(rect);
   for (let i = 0; i < hands.length; i++) for (let j = i + 1; j < hands.length; j++) ok(!overlap(hands[i], hands[j]), `${label}: hands ${i} and ${j} overlap`);
@@ -203,6 +211,30 @@ function checkLayout(label) {
     await key('s');             // 17 v 17
     eq(W.document.querySelector('.hand .tot').textContent, '17', 'settled');
   });
+  await t('table theme: picking one recolours the table, is saved and survives a reload', async () => {
+    await open(412, 923);
+    const felt = () => W.getComputedStyle($('table')).backgroundImage;
+    const midnight = felt();
+    eq(W.document.documentElement.dataset.theme, 'midnight', 'default');
+    $('menuBtn').click(); await sleep(30);
+    const seen = new Set([midnight]);
+    for (const name of ['emerald', 'ruby', 'graphite']) {
+      W.document.querySelector(`.theme[data-theme=${name}]`).click(); await sleep(30);
+      eq(W.document.documentElement.dataset.theme, name, 'applied');
+      eq(W.document.querySelector(`.theme[data-theme=${name}]`).getAttribute('aria-pressed'), 'true', name + ' marked');
+      eq(W.document.querySelectorAll('.theme[aria-pressed=true]').length, 1, 'one marked');
+      ok(!seen.has(felt()), name + ' felt looks like another theme');
+      seen.add(felt());
+    }
+    W.document.querySelector('.theme[data-theme=emerald]').click();
+    $('menuClose').click();
+    eq(JSON.parse(W.localStorage.getItem(KEY)).theme, 'emerald', 'saved');
+    eq(txt('vCredit'), '5,000.00', 'credit untouched');
+    await open(412, 923, null);
+    eq(W.document.documentElement.dataset.theme, 'emerald', 'after reload');
+    ok(/#|rgb/.test(W.document.querySelector('meta[name=theme-color]').content), 'browser bar colour set');
+    checkLayout('emerald');
+  });
   await t('reload mid-hand resumes the same hand and stake', async () => {
     await open(412, 923);
     await dealWith(['8S', '6H', '8D', 'TC', '3H', 'TS']);
@@ -300,10 +332,11 @@ function checkLayout(label) {
       while (W.__bj.S.round.phase === 'player') await key('s');
       checkLayout('results');
       ok(W.document.querySelectorAll('.badge.show').length === 4, 'four result badges');
-      $('rulesBtn').click(); await sleep(50);
-      const r = rect(W.document.querySelector('#rules .sheet'));
-      ok(r.top >= 0 && r.bottom <= W.innerHeight + 1 && r.left >= 0 && r.right <= W.innerWidth + 1, 'rules sheet fits the screen');
-      $('rulesClose').click();
+      $('menuBtn').click(); await sleep(50);
+      const r = rect(W.document.querySelector('#menu .sheet'));
+      ok(r.top >= 0 && r.bottom <= W.innerHeight + 1 && r.left >= 0 && r.right <= W.innerWidth + 1, 'menu sheet fits the screen');
+      for (const b of W.document.querySelectorAll('.theme')) ok(inside(rect(b), r), 'theme swatch ' + b.dataset.theme + ' fits');
+      $('menuClose').click();
     });
   }
 

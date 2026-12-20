@@ -13,14 +13,24 @@
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Nightcap 21</title>
+<script>try{const t=JSON.parse(localStorage.getItem('nightcap21')||'{}').theme;if(['midnight','emerald','ruby','graphite'].includes(t))document.documentElement.dataset.theme=t}catch{}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--ink:#f6eedb;--dim:#b9c3d6;--gold:#f5c451;--gold2:#ffe39a;--goldd:#9a6a16;--bg:#050d1b;--navy:#0b1d3a;--win:#5fe08a;--lose:#ff7a7a;--cw:64px;--gap:8px}
+:root{color-scheme:dark;--ink:#f6eedb;--gold:#f5c451;--gold2:#ffe39a;--goldd:#9a6a16;--win:#5fe08a;--lose:#ff7a7a;--cw:64px;--gap:8px}
+/* table themes: [data-theme] sits on <html>, and on each swatch so it can show its own colours */
+:root,[data-theme=midnight]{--bg:#050d1b;--bg2:#0a1b38;--glow:#12305e;--f1:#1d5a96;--f2:#123f73;--f3:#0b2a52;--f4:#08203f;
+  --rail:#0a1a33;--deep:#06142b;--tint:#cfe0ff;--dim:#b9c3d6;--back:#0d2852;--side:#0d2347;--side2:#13305e;--b1:#173a6e;--b2:#0e2650}
+[data-theme=emerald]{--bg:#03110b;--bg2:#08241a;--glow:#0f3d2b;--f1:#2b8c5c;--f2:#1c6b46;--f3:#114d32;--f4:#0b3a25;
+  --rail:#062217;--deep:#04170f;--tint:#d2f2de;--dim:#b5cfc0;--back:#0f4a31;--side:#0e3526;--side2:#164a35;--b1:#1d5e41;--b2:#11402c}
+[data-theme=ruby]{--bg:#100307;--bg2:#2a0812;--glow:#4a1022;--f1:#a83350;--f2:#80213b;--f3:#5a1428;--f4:#420d1d;
+  --rail:#25070f;--deep:#19050b;--tint:#ffdbe3;--dim:#d8b8c0;--back:#6b1429;--side:#3b0c1a;--side2:#521226;--b1:#6f1d35;--b2:#4b1123}
+[data-theme=graphite]{--bg:#08090b;--bg2:#15181d;--glow:#262b33;--f1:#5d6676;--f2:#454c58;--f3:#30353e;--f4:#24282f;
+  --rail:#15171b;--deep:#0f1114;--tint:#e3e7ee;--dim:#c0c5ce;--back:#2c313a;--side:#1d2027;--side2:#2a2e37;--b1:#3a404b;--b2:#262a32}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{overflow:hidden;color:var(--ink);font:16px/1.35 Rubik,system-ui,sans-serif;
-  background:radial-gradient(120% 70% at 50% 0,#12305e 0,#0a1b38 45%,var(--bg) 100%) fixed,var(--bg)}
+  background:radial-gradient(120% 70% at 50% 0,var(--glow) 0,var(--bg2) 45%,var(--bg) 100%) fixed,var(--bg)}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;border:0;background:none;padding:0}
 button:disabled{cursor:default}
 button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
@@ -33,20 +43,23 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .icon{width:44px;height:40px;border-radius:12px;display:grid;place-items:center;background:#ffffff10;border:1px solid #f5c45155;color:var(--gold)}
 .icon svg{width:22px;height:22px}
 .icon:hover{background:#f5c4511f}
-.brand{justify-self:center;display:flex;align-items:center;gap:8px;font:400 22px/1 Bungee,sans-serif;letter-spacing:.04em;color:var(--ink);white-space:nowrap}
-.brand b{font-weight:400;color:#0b1d3a;background:linear-gradient(var(--gold2),var(--gold));padding:3px 7px 2px;border-radius:8px;font-size:.8em}
-.brand svg{width:18px;height:18px;color:var(--gold)}
+.brand{justify-self:center;position:relative;margin:0;font:400 clamp(17px,5.6vw,22px)/1 Bungee,sans-serif;letter-spacing:.04em;color:var(--ink);white-space:nowrap}
+.brand>span{display:block;margin-right:-.04em}
+.brand b{position:absolute;left:calc(100% + .4em);top:50%;transform:translateY(-50%);font-weight:400;color:var(--rail);background:linear-gradient(var(--gold2),var(--gold));padding:3px 7px 2px;border-radius:8px;font-size:.8em}
+.brand svg{position:absolute;right:calc(100% + .4em);top:50%;transform:translateY(-50%);width:.82em;height:.82em;color:var(--gold)}
 
 /* table */
 #table{flex:1;position:relative;display:grid;grid-template-rows:auto 1fr auto;padding:10px 10px 14px;
   border-radius:18px 18px 46% 46%/18px 18px 16% 16%;
-  background:radial-gradient(90% 70% at 50% 40%,#1d5a96 0,#123f73 45%,#0b2a52 80%,#08203f 100%);
-  box-shadow:inset 0 0 0 2px #f5c45199,inset 0 0 0 7px #0a1a33,inset 0 0 0 8px #f5c45144,inset 0 0 60px #0008,0 8px 28px #0009}
+  background:radial-gradient(90% 70% at 50% 40%,var(--f1) 0,var(--f2) 45%,var(--f3) 80%,var(--f4) 100%);
+  box-shadow:inset 0 0 0 2px #f5c45199,inset 0 0 0 7px var(--rail),inset 0 0 0 8px #f5c45144,inset 0 0 60px #0008,0 8px 28px #0009}
 #table::before{content:"";position:absolute;inset:8px;border-radius:inherit;pointer-events:none;opacity:.08;
   background:repeating-radial-gradient(circle at 50% 40%,#fff 0 1px,transparent 1px 4px)}
 .zone{position:relative;display:flex;flex-direction:column;align-items:center}
-.tag{height:22px;display:flex;align-items:center;gap:8px;font:600 12px/1 Rubik;letter-spacing:.16em;text-transform:uppercase;color:#cfe0ff}
-.tot{display:inline-grid;place-items:center;min-width:34px;height:22px;padding:0 8px;border-radius:11px;background:#06142b;border:1px solid #f5c45188;color:var(--gold2);font:700 13px/1 Rubik;letter-spacing:0}
+.tag{position:relative;height:22px;display:flex;align-items:center;font:600 12px/1 Rubik;letter-spacing:.16em;text-transform:uppercase;color:var(--tint)}
+.tag>span{margin-right:-.16em}
+.tag .tot{position:absolute;left:calc(100% + 8px);top:0}
+.tot{display:inline-grid;place-items:center;min-width:34px;height:22px;padding:0 8px;border-radius:11px;background:var(--deep);border:1px solid #f5c45188;color:var(--gold2);font:700 13px/1 Rubik;letter-spacing:0}
 .tot:empty{visibility:hidden}
 .tot.bust{color:var(--lose);border-color:#ff7a7a99}
 .cards{position:relative;height:calc(var(--w)*1.4);width:calc(var(--w) + (var(--k,1) - 1)*var(--step,0px));--w:var(--cw)}
@@ -54,9 +67,9 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:4px 0}
 #arc{width:100%;max-width:440px;height:clamp(44px,9dvh,84px);display:block}
 #arc .a1{font:400 21px Bungee,sans-serif;fill:var(--gold);letter-spacing:1px}
-#arc .a2{font:600 10.5px Rubik,sans-serif;fill:#cfe0ffcc;letter-spacing:1.1px}
+#arc .a2{font:600 10.5px Rubik,sans-serif;fill:color-mix(in srgb,var(--tint) 80%,transparent);letter-spacing:1.1px}
 #msg{width:calc(100% + 20px);height:34px;display:grid;place-items:center;padding:0 12px;white-space:nowrap;overflow:hidden;
-  font:600 16px/1 Rubik;color:var(--ink);background:linear-gradient(90deg,transparent,#04102599 18%,#04102599 82%,transparent)}
+  font:600 16px/1 Rubik;color:var(--ink);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--deep) 60%,transparent) 18%,color-mix(in srgb,var(--deep) 60%,transparent) 82%,transparent)}
 #msg.win{color:var(--win)}#msg.lose{color:var(--lose)}#msg.gold{color:var(--gold2)}
 #msg span{display:block}
 
@@ -70,8 +83,8 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .back{transform:rotateY(180deg);background:
   radial-gradient(circle at 50% 50%,var(--gold) 0 9%,transparent 10%),
   repeating-linear-gradient(45deg,#f5c45133 0 2px,transparent 2px 7px),
-  repeating-linear-gradient(-45deg,#f5c45133 0 2px,transparent 2px 7px),#0d2852;
-  box-shadow:inset 0 0 0 calc(var(--w)*.05) #0d2852,inset 0 0 0 calc(var(--w)*.07) var(--gold),0 2px 6px #0008}
+  repeating-linear-gradient(-45deg,#f5c45133 0 2px,transparent 2px 7px),var(--back);
+  box-shadow:inset 0 0 0 calc(var(--w)*.05) var(--back),inset 0 0 0 calc(var(--w)*.07) var(--gold),0 2px 6px #0008}
 .ix{position:absolute;top:5%;left:7%;display:flex;flex-direction:column;align-items:center;font:700 calc(var(--w)*.27)/.95 Rubik,sans-serif;letter-spacing:-.04em}
 .ix i{font-style:normal;font-size:.82em;line-height:1}
 .ix.b{top:auto;left:auto;bottom:5%;right:7%;transform:rotate(180deg)}
@@ -90,10 +103,10 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .hand .cards{--w:var(--pcw)}
 .hand.active{background:#f5c45114;box-shadow:0 0 0 2px var(--gold),0 0 18px #f5c45155}
 .hinfo{display:flex;align-items:center;gap:6px;height:22px;max-width:100%}
-.hbet{font:600 12px/1 Rubik;color:#cfe0ff;white-space:nowrap;overflow:hidden;text-overflow:clip}
-.hbet::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;background:var(--gold);box-shadow:inset 0 0 0 2px #0b1d3a88}
+.hbet{font:600 12px/1 Rubik;color:var(--tint);white-space:nowrap;overflow:hidden;text-overflow:clip}
+.hbet::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;background:var(--gold);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--rail) 53%,transparent)}
 .badge{position:absolute;left:50%;top:calc(var(--pcw)*.7);transform:translate(-50%,-50%) scale(.6);opacity:0;padding:5px 9px;border-radius:9px;white-space:nowrap;
-  font:400 13px/1 Bungee,sans-serif;background:#06142bee;border:2px solid currentColor;transition:opacity .25s,transform .25s cubic-bezier(.3,1.6,.5,1);pointer-events:none;z-index:5}
+  font:400 13px/1 Bungee,sans-serif;background:color-mix(in srgb,var(--deep) 93%,transparent);border:2px solid currentColor;transition:opacity .25s,transform .25s cubic-bezier(.3,1.6,.5,1);pointer-events:none;z-index:5}
 .badge.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .badge.win,.badge.blackjack{color:var(--win)}.badge.lose,.badge.bust{color:var(--lose)}.badge.push{color:var(--gold2)}
 #hands.multi .badge{font-size:11px;padding:4px 6px}
@@ -103,7 +116,7 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 #hands.multi .tot{height:20px;min-width:30px}
 .spot{display:flex;flex-direction:column;align-items:center;gap:6px}
 .ring{width:calc(var(--cw)*1.25);height:calc(var(--cw)*1.25);border-radius:50%;border:2px dashed #f5c451aa;display:grid;place-items:center;background:#ffffff08}
-.ring span{font:600 12px/1 Rubik;letter-spacing:.16em;color:#cfe0ffaa}
+.ring span{font:600 12px/1 Rubik;letter-spacing:.16em;color:color-mix(in srgb,var(--tint) 67%,transparent)}
 .ring .chip{width:calc(var(--cw)*.8);height:calc(var(--cw)*.8);font-size:calc(var(--cw)*.2);pointer-events:none}
 .amt{height:22px;font:700 15px/22px Rubik;color:var(--gold2)}
 
@@ -122,19 +135,19 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .c5{--c:#d63a4a;--t:#fff}.c25{--c:#2f9e62;--t:#fff}.c100{--c:#1d2333;--t:#fff}.c500{--c:#7a4bd1;--t:#fff}.c1000{--c:#f2b53a;--t:#3a2400}
 .c1000{background:radial-gradient(circle,var(--c) 0 52%,#fff0 53%),repeating-conic-gradient(var(--c) 0 22.5deg,#1d2333 22.5deg 45deg)}
 .dealrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px}
-.side{height:46px;border-radius:23px;background:#0d2347;border:1px solid #f5c45166;font:600 15px/1 Rubik;letter-spacing:.04em}
-.side:not(:disabled):hover{background:#13305e}
+.side{height:46px;border-radius:23px;background:var(--side);border:1px solid #f5c45166;font:600 15px/1 Rubik;letter-spacing:.04em}
+.side:not(:disabled):hover{background:var(--side2)}
 .side:disabled{opacity:.38}
 .deal{--d:clamp(64px,10.5dvh,90px);width:var(--d);height:var(--d);border-radius:50%;font:400 clamp(15px,2.5dvh,20px)/1 Bungee,sans-serif;color:#3a2400;
   background:radial-gradient(circle at 50% 30%,#fff3c4 0,var(--gold2) 22%,var(--gold) 55%,#c98d22 100%);
-  box-shadow:0 0 0 3px #0b1d3a,0 0 0 5px #f5c451aa,0 5px 0 #7a5212,0 8px 20px #0009;transition:transform .1s,filter .2s}
+  box-shadow:0 0 0 3px var(--rail),0 0 0 5px #f5c451aa,0 5px 0 #7a5212,0 8px 20px #0009;transition:transform .1s,filter .2s}
 .deal:not(:disabled):hover{filter:brightness(1.07)}
 .deal:not(:disabled):active{transform:translateY(3px)}
 .deal:disabled{filter:grayscale(.7) brightness(.6)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .act{height:clamp(46px,7.6dvh,64px);border-radius:14px;font:400 clamp(15px,2.4dvh,19px)/1 Bungee,sans-serif;letter-spacing:.03em;
-  background:linear-gradient(#173a6e,#0e2650);border:1px solid #f5c45177;box-shadow:0 3px 0 #04102a,0 5px 12px #0007}
-.act small{display:block;margin-top:4px;font:500 11px/1 Rubik;letter-spacing:.06em;color:#cfe0ffaa}
+  background:linear-gradient(var(--b1),var(--b2));border:1px solid #f5c45177;box-shadow:0 3px 0 var(--deep),0 5px 12px #0007}
+.act small{display:block;margin-top:4px;font:500 11px/1 Rubik;letter-spacing:.06em;color:color-mix(in srgb,var(--tint) 67%,transparent)}
 .act:not(:disabled):active{transform:translateY(2px)}
 .act:disabled{opacity:.35}
 .act.go{color:#3a2400;background:linear-gradient(var(--gold2),var(--gold));border-color:#fff3}
@@ -144,22 +157,27 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
   background:linear-gradient(var(--gold2),var(--gold));box-shadow:0 4px 0 #7a5212,0 8px 18px #0008}
 
 /* bottom panel */
-#panel{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;border-radius:14px;overflow:hidden;background:#06142b;border:1px solid #f5c45166}
+#panel{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;border-radius:14px;overflow:hidden;background:var(--deep);border:1px solid #f5c45166}
 #panel div{padding:7px 8px 8px;text-align:center;overflow:hidden}
 #panel div+div{border-left:1px solid #f5c45133}
-#panel small{display:block;font:600 11px/1 Rubik;letter-spacing:.16em;text-transform:uppercase;color:#cfe0ffaa;margin-bottom:5px}
+#panel small{display:block;font:600 11px/1 Rubik;letter-spacing:.16em;text-transform:uppercase;color:color-mix(in srgb,var(--tint) 67%,transparent);margin-bottom:5px}
 #panel b{display:block;font:400 clamp(15px,2.6dvh,20px)/1.1 Bungee,sans-serif;color:var(--gold2);white-space:nowrap;overflow:hidden}
 #panel b.pos{color:var(--win)}#panel b.neg{color:var(--lose)}
 
 /* rules sheet */
-dialog{max-width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:2px solid var(--gold);border-radius:16px;background:#0a1a33;color:var(--ink)}
+dialog{max-width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:2px solid var(--gold);border-radius:16px;background:var(--rail);color:var(--ink)}
 dialog::backdrop{background:#000a}
 .sheet{padding:18px 20px 20px;overflow:auto;max-height:calc(100dvh - 28px)}
 .sheet h2{margin:0 0 10px;font:400 22px Bungee,sans-serif;color:var(--gold)}
-.sheet h3{margin:16px 0 6px;font:700 13px Rubik;letter-spacing:.14em;text-transform:uppercase;color:#cfe0ff}
+.sheet h3{margin:16px 0 6px;font:700 13px Rubik;letter-spacing:.14em;text-transform:uppercase;color:var(--tint)}
 .sheet ul{margin:0;padding-left:20px}.sheet li{margin:3px 0}
 .sheet p{margin:6px 0;color:var(--dim)}
-.sheet kbd{display:inline-block;min-width:22px;padding:1px 6px;border-radius:5px;border:1px solid #f5c45166;background:#06142b;font:600 12px Rubik;text-align:center}
+.sheet kbd{display:inline-block;min-width:22px;padding:1px 6px;border-radius:5px;border:1px solid #f5c45166;background:var(--deep);font:600 12px Rubik;text-align:center}
+.themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.theme{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:12px;border:1px solid color-mix(in srgb,var(--gold) 30%,transparent);font:600 12px/1 Rubik;color:var(--ink)}
+.theme i{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 50% 40%,var(--f1),var(--f3) 75%,var(--f4));box-shadow:inset 0 0 0 2px #f5c451aa,0 2px 6px #0008}
+.theme[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent)}
+.theme:not([aria-pressed=true]):hover{background:#ffffff0d}
 .sheet .close{float:right;width:40px;height:40px;margin:-6px -8px 0 0;border-radius:10px;font-size:24px;color:var(--gold)}
 
 @media (prefers-reduced-motion:reduce){.slot.in,.slot.sl{animation:none}.card,.badge,.chip,.deal{transition:none}}
@@ -177,14 +195,14 @@ dialog::backdrop{background:#000a}
 <body>
 <div id="app">
   <header class="top">
-    <button class="icon" id="rulesBtn" aria-label="Rules" title="Rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.9v.4"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg></button>
-    <div class="brand"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 2.5a9.5 9.5 0 1 0 6 16.9A8 8 0 0 1 15.5 2.5z"/></svg>NIGHTCAP <b>21</b></div>
+    <button class="icon" id="menuBtn" aria-label="Menu: table theme and rules" title="Menu: theme and rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg></button>
+    <h1 class="brand" aria-label="Nightcap 21"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 2.5a9.5 9.5 0 1 0 6 16.9A8 8 0 0 1 15.5 2.5z"/></svg><span>NIGHTCAP</span><b>21</b></h1>
     <button class="icon" id="muteBtn" aria-label="Sound on" title="Sound on (M)"></button>
   </header>
 
   <main id="table">
     <section class="zone" id="dealer">
-      <div class="tag">Dealer <b class="tot" id="dTot"></b></div>
+      <div class="tag"><span>Dealer</span><b class="tot" id="dTot"></b></div>
       <div class="cards" id="dCards"></div>
     </section>
     <div class="mid">
@@ -242,10 +260,18 @@ dialog::backdrop{background:#000a}
   </footer>
 </div>
 
-<dialog id="rules" aria-labelledby="rulesTitle">
+<dialog id="menu" aria-labelledby="menuTitle">
   <div class="sheet">
-    <button class="close" id="rulesClose" aria-label="Close">×</button>
-    <h2 id="rulesTitle">Rules</h2>
+    <button class="close" id="menuClose" aria-label="Close">×</button>
+    <h2 id="menuTitle">Menu</h2>
+    <h3>Table theme</h3>
+    <div class="themes" role="group" aria-label="Table theme">
+      <button class="theme" data-theme="midnight" aria-pressed="true"><i></i>Midnight</button>
+      <button class="theme" data-theme="emerald" aria-pressed="false"><i></i>Emerald</button>
+      <button class="theme" data-theme="ruby" aria-pressed="false"><i></i>Ruby</button>
+      <button class="theme" data-theme="graphite" aria-pressed="false"><i></i>Graphite</button>
+    </div>
+    <h3>Rules</h3>
     <ul>
       <li>6 decks, shuffled. The shoe is reshuffled when the cut card comes out, about 75% of the way through.</li>
       <li>Dealer stands on all 17s, soft 17 too.</li>
@@ -424,7 +450,7 @@ const sfmt = x => x > 0.004 ? '+' + fmt(x) : x < -0.004 ? '\u2212' + fmt(-x) : f
 const rng = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 2 ** 32; };
 
 // ---------- state + storage ----------
-let S = { credit: START, stake: 0, lastBet: 0, lastNet: null, mute: false, shoe: null, round: null };
+let S = { credit: START, stake: 0, lastBet: 0, lastNet: null, mute: false, theme: 'midnight', shoe: null, round: null };
 let busy = false, pendingPay = 0, revealing = false, saveFailed = false, fast = false, note = '';
 function load() {
   let s = null;
@@ -445,7 +471,7 @@ function load() {
 }
 function save() {
   try {
-    const o = { v: 1, credit: S.credit, stake: S.stake, lastBet: S.lastBet, lastNet: S.lastNet, mute: S.mute, shoe: S.shoe,
+    const o = { v: 1, credit: S.credit, stake: S.stake, lastBet: S.lastBet, lastNet: S.lastNet, mute: S.mute, theme: S.theme, shoe: S.shoe,
       round: S.round ? { ...S.round, shoe: undefined } : null };
     localStorage.setItem(KEY, JSON.stringify(o));
     saveFailed = false;
@@ -854,15 +880,25 @@ $('spl').onclick = () => act('split');
 $('insYes').onclick = () => insure(true);
 $('insNo').onclick = () => insure(false);
 $('reset').onclick = resetCredit;
+const THEMES = ['midnight', 'emerald', 'ruby', 'graphite'];
+function applyTheme() {
+  if (!THEMES.includes(S.theme)) S.theme = 'midnight';
+  document.documentElement.dataset.theme = S.theme;
+  document.querySelectorAll('.theme').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === S.theme)));
+  const meta = document.querySelector('meta[name=theme-color]');
+  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+}
+function setTheme(t) { if (!THEMES.includes(t)) return; S.theme = t; save(); applyTheme(); }
 const toggleMute = () => { S.mute = !S.mute; save(); renderMute(); };
 $('muteBtn').onclick = toggleMute;
-$('rulesBtn').onclick = () => $('rules').showModal();
-$('rulesClose').onclick = () => $('rules').close();
-$('rules').addEventListener('click', e => { if (e.target === $('rules')) $('rules').close(); });
+$('menuBtn').onclick = () => $('menu').showModal();
+$('menuClose').onclick = () => $('menu').close();
+$('menu').addEventListener('click', e => { if (e.target === $('menu')) $('menu').close(); });
+document.querySelectorAll('.theme').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
 // a mouse click shouldn't leave focus on a button, so Space keeps meaning "deal"
 document.addEventListener('pointerup', e => { const b = e.target.closest('button'); if (b && e.pointerType !== '') setTimeout(() => b.blur(), 0); });
 addEventListener('keydown', e => {
-  if ($('rules').open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($('menu').open || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
   const onButton = e.target.closest && e.target.closest('button');
   if ((k === ' ' || k === 'enter')) { if (onButton) return; e.preventDefault(); return deal(); }
@@ -872,6 +908,7 @@ addEventListener('keydown', e => {
 addEventListener('resize', () => layout());
 RM.addEventListener?.('change', () => layout());
 
+applyTheme();
 renderTable(false); refreshInfo(true); renderUI(); message();
 document.fonts?.ready.then(() => { layout(); fitAll(); });
 
