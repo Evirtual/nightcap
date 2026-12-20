@@ -91,6 +91,23 @@ function checkLayout(label) {
 }
 
 (async () => {
+  // Opened from disk (or a host that isolates frames) the page can't reach into the app frame, so no test
+  // could run. Say that instead of reporting 17 failures that aren't about the app.
+  let blocked = location.protocol === 'file:' ? 'it was opened as a file' : '';
+  if (!blocked) {
+    try { await open(412, 923); void W.document.body; if (!W.__bj) blocked = 'the app\u2019s ?test hook is missing'; }
+    catch (e) { blocked = 'the browser blocks access to the app frame (' + e.name + ')'; }
+  }
+  if (blocked) {
+    restore();
+    const sum = document.getElementById('sum');
+    sum.className = 'fail';
+    sum.innerHTML = `Not run: ${blocked}. Nothing was tested. Run <code>npm run serve</code> and open
+      <a href="http://127.0.0.1:5190/tests/ui.html">http://127.0.0.1:5190/tests/ui.html</a>, or open
+      <a href="https://evirtual.github.io/nightcap-21/tests/ui.html">the copy on GitHub Pages</a>.`;
+    document.title = 'UI tests not run';
+    return;
+  }
   await t('deal deducts the bet; Bet shows it; Result is a dash during the hand', async () => {
     await open(412, 923);
     await dealWith(['TS', '9H', '7D', '8C']);
