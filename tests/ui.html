@@ -20,6 +20,7 @@ Serve the folder (<code>npm run serve</code>) and open <code>/tests/ui.html</cod
 const KEY = 'nightcap21';
 const backup = localStorage.getItem(KEY);
 const restore = () => backup == null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, backup);
+addEventListener('pagehide', restore);   // leaving mid-run must not leave test credit behind
 const frame = document.getElementById('stage'), out = document.getElementById('out');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let W, errors = [];
