@@ -222,7 +222,7 @@ function checkLayout(label) {
       W.document.querySelector(`.theme[data-theme=${name}]`).click(); await sleep(30);
       eq(W.document.documentElement.dataset.theme, name, 'applied');
       eq(W.document.querySelector(`.theme[data-theme=${name}]`).getAttribute('aria-pressed'), 'true', name + ' marked');
-      eq(W.document.querySelectorAll('.theme[aria-pressed=true]').length, 1, 'one marked');
+      eq(W.document.querySelectorAll('.theme[data-theme][aria-pressed=true]').length, 1, 'one marked');
       ok(!seen.has(felt()), name + ' felt looks like another theme');
       seen.add(felt());
     }
@@ -234,6 +234,29 @@ function checkLayout(label) {
     eq(W.document.documentElement.dataset.theme, 'emerald', 'after reload');
     ok(/#|rgb/.test(W.document.querySelector('meta[name=theme-color]').content), 'browser bar colour set');
     checkLayout('emerald');
+  });
+  await t('card backs: picking one changes the face-down card, is saved and survives a reload', async () => {
+    await open(412, 923);
+    await dealWith(['TS', '9H', '7D', '8C']);   // hole card face down
+    const back = () => W.getComputedStyle(W.document.querySelector('#dCards .slot.down .back')).backgroundImage;
+    const seen = new Set([back()]);
+    eq(W.document.documentElement.dataset.back, 'lattice', 'default');
+    $('menuBtn').click(); await sleep(30);
+    for (const name of ['stripes', 'dots', 'moon']) {
+      const b = W.document.querySelector(`.backopt[data-back=${name}]`);
+      eq(W.getComputedStyle(b.querySelector('.mini')).backgroundImage.length > 0, true, name + ' swatch drawn');
+      b.click(); await sleep(30);
+      eq(b.getAttribute('aria-pressed'), 'true', name + ' marked');
+      eq(W.document.querySelectorAll('.backopt[aria-pressed=true]').length, 1, 'one marked');
+      ok(!seen.has(back()), name + ' looks like another pattern');
+      seen.add(back());
+    }
+    eq(W.document.querySelector('.theme[data-theme=midnight]').getAttribute('aria-pressed'), 'true', 'theme untouched');
+    $('menuClose').click();
+    eq(JSON.parse(W.localStorage.getItem(KEY)).back, 'moon', 'saved');
+    await open(412, 923, null);
+    eq(W.document.documentElement.dataset.back, 'moon', 'after reload');
+    eq(back(), [...seen][3], 'same pattern after reload');
   });
   await t('reload mid-hand resumes the same hand and stake', async () => {
     await open(412, 923);

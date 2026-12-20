@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Nightcap 21</title>
-<script>try{const t=JSON.parse(localStorage.getItem('nightcap21')||'{}').theme;if(['midnight','emerald','ruby','graphite'].includes(t))document.documentElement.dataset.theme=t}catch{}</script>
+<script>try{const o=JSON.parse(localStorage.getItem('nightcap21')||'{}'),d=document.documentElement;if(['midnight','emerald','ruby','graphite'].includes(o.theme))d.dataset.theme=o.theme;if(['lattice','stripes','dots','moon'].includes(o.back))d.dataset.back=o.back}catch{}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -80,10 +80,15 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .face,.back{position:absolute;inset:0;border-radius:calc(var(--w)*.09);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 2px 6px #0008,0 0 0 1px #0003}
 .face{background:linear-gradient(160deg,#fffdf7,#efe7d6);color:#18233a;overflow:hidden}
 .red .face{color:#c4203a}
-.back{transform:rotateY(180deg);background:
-  radial-gradient(circle at 50% 50%,var(--gold) 0 9%,transparent 10%),
-  repeating-linear-gradient(45deg,#f5c45133 0 2px,transparent 2px 7px),
-  repeating-linear-gradient(-45deg,#f5c45133 0 2px,transparent 2px 7px),var(--back);
+/* card-back patterns, drawn in the theme's colours */
+:root,[data-back=lattice]{--pat:radial-gradient(circle at 50% 50%,var(--gold) 0 9%,transparent 10%),
+  repeating-linear-gradient(45deg,#f5c45133 0 2px,transparent 2px 7px),repeating-linear-gradient(-45deg,#f5c45133 0 2px,transparent 2px 7px)}
+[data-back=stripes]{--pat:radial-gradient(circle at 50% 50%,transparent 0 12%,var(--gold) 12.5% 16%,transparent 16.5%),
+  linear-gradient(90deg,transparent 47%,#f5c45166 47% 53%,transparent 53%),repeating-linear-gradient(90deg,#f5c45138 0 1.5px,transparent 1.5px 5px)}
+[data-back=dots]{--pat:radial-gradient(circle,#f5c45160 0 1.6px,transparent 2px) 0 0/8px 8px,radial-gradient(circle,#f5c45130 0 1.1px,transparent 1.5px) 4px 4px/8px 8px}
+[data-back=moon]{--pat:radial-gradient(circle at 57% 45%,var(--back) 0 15%,transparent 15.5%),radial-gradient(circle at 49% 50%,var(--gold) 0 18%,transparent 18.5%),
+  radial-gradient(circle,#f5c45138 0 1px,transparent 1.4px) 0 0/10px 10px,radial-gradient(circle,#f5c45124 0 .8px,transparent 1.2px) 5px 5px/10px 10px}
+.back{transform:rotateY(180deg);background:var(--pat),var(--back);
   box-shadow:inset 0 0 0 calc(var(--w)*.05) var(--back),inset 0 0 0 calc(var(--w)*.07) var(--gold),0 2px 6px #0008}
 .ix{position:absolute;top:5%;left:7%;display:flex;flex-direction:column;align-items:center;font:700 calc(var(--w)*.27)/.95 Rubik,sans-serif;letter-spacing:-.04em}
 .ix i{font-style:normal;font-size:.82em;line-height:1}
@@ -178,6 +183,7 @@ dialog::backdrop{background:#000a}
 .theme i{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 50% 40%,var(--f1),var(--f3) 75%,var(--f4));box-shadow:inset 0 0 0 2px #f5c451aa,0 2px 6px #0008}
 .theme[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent)}
 .theme:not([aria-pressed=true]):hover{background:#ffffff0d}
+.theme .mini{width:32px;height:44px;border-radius:4px;background:var(--pat),var(--back);box-shadow:inset 0 0 0 2px var(--back),inset 0 0 0 3px var(--gold),0 2px 6px #0008}
 .sheet .close{float:right;width:40px;height:40px;margin:-6px -8px 0 0;border-radius:10px;font-size:24px;color:var(--gold)}
 
 @media (prefers-reduced-motion:reduce){.slot.in,.slot.sl{animation:none}.card,.badge,.chip,.deal{transition:none}}
@@ -195,7 +201,7 @@ dialog::backdrop{background:#000a}
 <body>
 <div id="app">
   <header class="top">
-    <button class="icon" id="menuBtn" aria-label="Menu: table theme and rules" title="Menu: theme and rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg></button>
+    <button class="icon" id="menuBtn" aria-label="Menu: table theme, card backs and rules" title="Menu: theme, card backs and rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg></button>
     <h1 class="brand" aria-label="Nightcap 21"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 2.5a9.5 9.5 0 1 0 6 16.9A8 8 0 0 1 15.5 2.5z"/></svg><span>NIGHTCAP</span><b>21</b></h1>
     <button class="icon" id="muteBtn" aria-label="Sound on" title="Sound on (M)"></button>
   </header>
@@ -270,6 +276,13 @@ dialog::backdrop{background:#000a}
       <button class="theme" data-theme="emerald" aria-pressed="false"><i></i>Emerald</button>
       <button class="theme" data-theme="ruby" aria-pressed="false"><i></i>Ruby</button>
       <button class="theme" data-theme="graphite" aria-pressed="false"><i></i>Graphite</button>
+    </div>
+    <h3>Card backs</h3>
+    <div class="themes" role="group" aria-label="Card backs">
+      <button class="theme backopt" data-back="lattice" aria-pressed="true"><i class="mini"></i>Lattice</button>
+      <button class="theme backopt" data-back="stripes" aria-pressed="false"><i class="mini"></i>Stripes</button>
+      <button class="theme backopt" data-back="dots" aria-pressed="false"><i class="mini"></i>Dots</button>
+      <button class="theme backopt" data-back="moon" aria-pressed="false"><i class="mini"></i>Moon</button>
     </div>
     <h3>Rules</h3>
     <ul>
@@ -450,7 +463,7 @@ const sfmt = x => x > 0.004 ? '+' + fmt(x) : x < -0.004 ? '\u2212' + fmt(-x) : f
 const rng = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 2 ** 32; };
 
 // ---------- state + storage ----------
-let S = { credit: START, stake: 0, lastBet: 0, lastNet: null, mute: false, theme: 'midnight', shoe: null, round: null };
+let S = { credit: START, stake: 0, lastBet: 0, lastNet: null, mute: false, theme: 'midnight', back: 'lattice', shoe: null, round: null };
 let busy = false, pendingPay = 0, revealing = false, saveFailed = false, fast = false, note = '';
 function load() {
   let s = null;
@@ -471,7 +484,7 @@ function load() {
 }
 function save() {
   try {
-    const o = { v: 1, credit: S.credit, stake: S.stake, lastBet: S.lastBet, lastNet: S.lastNet, mute: S.mute, theme: S.theme, shoe: S.shoe,
+    const o = { v: 1, credit: S.credit, stake: S.stake, lastBet: S.lastBet, lastNet: S.lastNet, mute: S.mute, theme: S.theme, back: S.back, shoe: S.shoe,
       round: S.round ? { ...S.round, shoe: undefined } : null };
     localStorage.setItem(KEY, JSON.stringify(o));
     saveFailed = false;
@@ -880,21 +893,26 @@ $('spl').onclick = () => act('split');
 $('insYes').onclick = () => insure(true);
 $('insNo').onclick = () => insure(false);
 $('reset').onclick = resetCredit;
-const THEMES = ['midnight', 'emerald', 'ruby', 'graphite'];
+const THEMES = ['midnight', 'emerald', 'ruby', 'graphite'], BACKS = ['lattice', 'stripes', 'dots', 'moon'];
 function applyTheme() {
   if (!THEMES.includes(S.theme)) S.theme = 'midnight';
   document.documentElement.dataset.theme = S.theme;
-  document.querySelectorAll('.theme').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === S.theme)));
+  document.querySelectorAll('.theme[data-theme]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === S.theme)));
+  if (!BACKS.includes(S.back)) S.back = 'lattice';
+  document.documentElement.dataset.back = S.back;
+  document.querySelectorAll('.backopt').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.back === S.back)));
   const meta = document.querySelector('meta[name=theme-color]');
   if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
 }
 function setTheme(t) { if (!THEMES.includes(t)) return; S.theme = t; save(); applyTheme(); }
+function setBack(p) { if (!BACKS.includes(p)) return; S.back = p; save(); applyTheme(); }
 const toggleMute = () => { S.mute = !S.mute; save(); renderMute(); };
 $('muteBtn').onclick = toggleMute;
 $('menuBtn').onclick = () => $('menu').showModal();
 $('menuClose').onclick = () => $('menu').close();
 $('menu').addEventListener('click', e => { if (e.target === $('menu')) $('menu').close(); });
-document.querySelectorAll('.theme').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
+document.querySelectorAll('.theme[data-theme]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
+document.querySelectorAll('.backopt').forEach(b => b.addEventListener('click', () => setBack(b.dataset.back)));
 // a mouse click shouldn't leave focus on a button, so Space keeps meaning "deal"
 document.addEventListener('pointerup', e => { const b = e.target.closest('button'); if (b && e.pointerType !== '') setTimeout(() => b.blur(), 0); });
 addEventListener('keydown', e => {
