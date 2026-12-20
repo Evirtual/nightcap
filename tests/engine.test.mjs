@@ -316,6 +316,28 @@ test('actions out of turn throw', () => {
   assert.throws(() => E.insurance(st, true));
 });
 
+test('moon meter: wins light it, a loss clears it, a push leaves it', () => {
+  const win = bet => ({ net: 1, bet }), lose = bet => ({ net: -1, bet }), push = bet => ({ net: 0, bet });
+  let m = { n: 0, min: null }, r;
+  r = E.moonStep(m, win(10)); assert.deepEqual(r.meter, { n: 1, min: 10 }); assert.equal(r.bonus, 0);
+  r = E.moonStep(r.meter, push(10)); assert.deepEqual(r.meter, { n: 1, min: 10 }, 'push leaves it');
+  r = E.moonStep(r.meter, lose(10)); assert.deepEqual(r.meter, { n: 0, min: null }, 'loss clears it');
+  assert.equal(E.moonStep(undefined, win(5)).meter.n, 1, 'no saved meter yet');
+});
+
+test('moon meter: the fifth win in a row pays 5x the smallest bet in the streak, then restarts', () => {
+  let m = { n: 0, min: null }, r;
+  for (const bet of [10, 25, 2, 100]) { r = E.moonStep(m, { net: 1, bet }); m = r.meter; assert.equal(r.bonus, 0); }
+  assert.deepEqual(m, { n: 4, min: 2 });
+  r = E.moonStep(m, { net: 1, bet: 10000 });   // raising the bet for the last moon gains nothing
+  assert.equal(r.full, true);
+  assert.equal(r.bonus, 10);
+  assert.deepEqual(r.meter, { n: 0, min: null });
+  // half-credit base bets keep their cents
+  m = { n: 4, min: 2.5 };
+  assert.equal(E.moonStep(m, { net: 3, bet: 7 }).bonus, 12.5);
+});
+
 // rough basic strategy for 6 decks, S17, DAS (no surrender, never insurance)
 function strategy(st) {
   const h = st.hands[st.active], up = E.value(st.dealer[0]) === 1 ? 11 : E.value(st.dealer[0]);
@@ -342,7 +364,7 @@ function strategy(st) {
 
 test('simulation: basic strategy returns a plausible amount (about -0.4% house edge)', () => {
   const r = rng(12345);
-  let shoe = null, staked = 0, net = 0, rounds = 0, bj = 0;
+  let shoe = null, staked = 0, net = 0, rounds = 0, bj = 0, moon = { n: 0, min: null }, fulls = 0, bonus = 0;
   const N = 200000;
   for (; rounds < N; rounds++) {
     const st = E.deal(shoe, 1, r);
@@ -354,6 +376,7 @@ test('simulation: basic strategy returns a plausible amount (about -0.4% house e
     assert.equal(st.phase, 'done');
     shoe = st.shoe;
     net += st.net; staked += 1;
+    const mr = E.moonStep(moon, st); moon = mr.meter; if (mr.full) { fulls++; bonus += mr.bonus; }
     if (st.hands.some(h => h.result === 'blackjack')) bj++;
   }
   const ret = net / staked;
@@ -361,5 +384,9 @@ test('simulation: basic strategy returns a plausible amount (about -0.4% house e
   // exact edge for these rules is about -0.4%; 200k rounds gives a standard error of ~0.26%
   assert.ok(ret > -0.016 && ret < 0.008, `return per unit bet ${(ret * 100).toFixed(2)}%`);
   assert.ok(bjRate > 0.043 && bjRate < 0.051, `blackjack rate ${(bjRate * 100).toFixed(2)}%`);
-  console.log(`# simulated ${N} rounds: return ${(ret * 100).toFixed(2)}% of each bet, blackjacks ${(bjRate * 100).toFixed(2)}%`);
+  const withMoon = (net + bonus) / staked, perK = fulls / N * 1000;
+  // a full moon needs 5 winning rounds in a row (pushes don't break it): roughly 1 in 85 rounds
+  assert.ok(perK > 9.5 && perK < 14, `full moons per 1000 rounds ${perK.toFixed(2)}`);
+  assert.ok(withMoon > 0.03 && withMoon < 0.08, `return with the moon bonus ${(withMoon * 100).toFixed(2)}%`);
+  console.log(`# simulated ${N} rounds: return ${(ret * 100).toFixed(2)}% of each bet, blackjacks ${(bjRate * 100).toFixed(2)}%, full moons ${perK.toFixed(2)} per 1000, return with moon bonus ${(withMoon * 100).toFixed(2)}%`);
 });

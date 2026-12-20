@@ -1,5 +1,5 @@
 // Offline cache for Nightcap 21. Bump VERSION when you change any file.
-const VERSION = 'nightcap21-v5';
+const VERSION = 'nightcap21-v6';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png',
   './sounds/card-fan-1.ogg', './sounds/card-place-1.ogg', './sounds/card-place-2.ogg', './sounds/chips-handle-1.ogg',
   './sounds/jingles_PIZZI08.ogg', './sounds/jingles_STEEL02.ogg'];

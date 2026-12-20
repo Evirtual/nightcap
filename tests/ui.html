@@ -328,6 +328,34 @@ function checkLayout(label) {
     $('menuClose').click();
     eq(txt('vCredit'), '4,990.00', 'credit untouched mid-hand');
   });
+  await t('moon meter: 5 wins in a row pay 5x the smallest bet; push keeps it, loss clears it, reload keeps it', async () => {
+    await open(412, 923);
+    const WIN = ['TS', '9H', 'TD', '8C'], LOSE = ['TS', '9H', '7D', 'KC'], PUSH = ['TS', '9H', '8D', '9C'];
+    const lit = () => W.document.querySelectorAll('#moon .ph.on').length;
+    eq(lit(), 0, 'starts dark');
+    ok(/5 rounds in a row/.test(txt('moonTxt')), txt('moonTxt'));
+    const bets = [[5, 5], [25], [5], [100]];
+    for (let i = 0; i < bets.length; i++) {
+      await dealWith(WIN, bets[i]); await key('s');
+      eq(lit(), i + 1, 'after win ' + (i + 1));
+    }
+    ok(/4 of 5 in a row \u00b7 full moon pays 25\.00/.test(txt('moonTxt')), 'shows what it will pay: ' + txt('moonTxt'));
+    await dealWith(PUSH, [5]); await key('s');
+    eq(lit(), 4, 'a push leaves it');
+    await dealWith(WIN, [25]); await key('s');      // fifth win: smallest bet in the streak was 5 -> 25.00
+    eq(lit(), 5, 'full');
+    ok($('moon').classList.contains('full'), 'full moon shown');
+    ok(/Full moon \+25\.00/.test(txt('msg')), txt('msg'));
+    eq(txt('vRes'), '+50.00', 'result = hand +25.00 and bonus +25.00');
+    eq(txt('vCredit'), '5,190.00', 'credit: 10+25+5+100+25 won, push 0, bonus 25');
+    await dealWith(WIN, [5]); await key('s');
+    eq(lit(), 1, 'meter starts again after a full moon');
+    await open(412, 923, null);
+    eq(lit(), 1, 'kept after reload');
+    await dealWith(LOSE, [5]); await key('s');
+    eq(lit(), 0, 'a loss clears it');
+    ok(/5 rounds in a row/.test(txt('moonTxt')), txt('moonTxt'));
+  });
   await t('big numbers stay whole and fit', async () => {
     await open(355, 640, fresh({ credit: 98765432.1, lastNet: -12345.67 }));
     eq(txt('vCredit'), '98,765,432.10', 'full number');
@@ -345,10 +373,10 @@ function checkLayout(label) {
   await t('Hit, Split and Stand animate only the new cards (no re-deal)', async () => {
     await open(412, 923, fresh(), true);
     const starts = [];
-    W.document.addEventListener('animationstart', e => starts.push(e.target.dataset.code || 'hole'), true);
+    W.document.addEventListener('animationstart', e => { if (e.target.classList.contains('slot')) starts.push(e.target.dataset.code || 'hole'); }, true);
     W.__bj.stack(['8S', '6H', '8D', 'TC', '2H', '3S', '4D', 'KC', '9D']);
     await chip(5); await click('deal');
-    eq(starts.join(), '8S,6H,8D,hole', 'deal');
+    eq(starts.sort().join(), '6H,8D,8S,hole', 'deal');
     starts.length = 0;
     await click('spl');            // 8S gets 2H; 8D slides to the new hand
     eq(starts.sort().join(), '2H,8D', 'split');

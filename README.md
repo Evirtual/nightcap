@@ -7,6 +7,11 @@ your device. When you run out, a "Reset to 5,000" button appears; the Menu also 
 
 ## Rules
 
+**Moon meter:** each round you finish ahead lights a moon; a loss clears it, a push leaves it.
+Five in a row is a full moon and pays 5x the smallest bet in that streak. Simulated over
+200,000 rounds of basic strategy: about 12 full moons per 1,000 rounds, and the game returns
+about +5% instead of -0.45% without it.
+
 - 6-deck shoe, reshuffled at a cut card about 75% of the way through
 - Dealer stands on all 17s (soft 17 too)
 - Dealer checks for Blackjack with an Ace or 10-value card up
