@@ -4,6 +4,8 @@
   "description": "Nightcap 21: free-play blackjack PWA. Free credits only, no real money.",
   "scripts": {
     "test": "node --test tests/engine.test.mjs",
-    "serve": "node tools/serve.mjs . 5190"
+    "test:ui": "node tools/run-ui-tests.mjs",
+    "serve": "node tools/serve.mjs . 5190",
+    "kit": "node ../arcade-kit/sync.mjs ."
   }
 }

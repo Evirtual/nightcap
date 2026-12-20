@@ -1,14 +1,11 @@
 // Engine tests. Run with:  npm test
-// The engine lives inside index.html (<script id="engine">); the test pulls it out of the page,
-// so what is tested is exactly what players get.
+// The engine is js/engine.js, the same file the page loads, so what is tested is exactly what players get.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const m = html.match(/<script id="engine">([\s\S]*?)<\/script>/);
-if (!m) throw new Error('engine script not found in index.html');
-const E = new Function(m[1] + ';return Engine')();
+const src = readFileSync(new URL('../js/engine.js', import.meta.url), 'utf8');
+const E = new Function(src + ';return Engine')();
 
 const rng = seed => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 // a fresh shoe whose next cards are `codes` (deal order: player, dealer up, player, dealer hole, then draws)

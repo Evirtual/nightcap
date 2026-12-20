@@ -1,0 +1,19 @@
+[
+ "./",
+ "index.html",
+ "manifest.webmanifest",
+ "apple-touch-icon.png",
+ "icon-192.png",
+ "icon-512.png",
+ "icon-maskable-512.png",
+ "css/app.css",
+ "js/app.js",
+ "js/engine.js",
+ "js/version.js",
+ "sounds/card-fan-1.ogg",
+ "sounds/card-place-1.ogg",
+ "sounds/card-place-2.ogg",
+ "sounds/chips-handle-1.ogg",
+ "sounds/jingles_PIZZI08.ogg",
+ "sounds/jingles_STEEL02.ogg"
+]

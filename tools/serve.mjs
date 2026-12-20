@@ -1,3 +1,4 @@
+// From arcade-kit (the shared folder next to the games): edit it there, then run `npm run kit` in each game.
 // Tiny static server for local testing:  node tools/serve.mjs [dir] [port]
 // It also accepts PUT /__icon/<name>.png from tools/icons.html, so the icon PNGs can be drawn in a browser
 // and written into the project. Only those icon file names are writable, and it listens on 127.0.0.1 only.

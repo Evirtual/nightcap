@@ -1,0 +1,537 @@
+(() => {
+const E = Engine, R = E.RULES;
+const KEY = 'nightcap21', START = 5000;
+const TEST = new URLSearchParams(location.search).has('test');
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const $ = id => document.getElementById(id);
+const r2 = x => Math.round(x * 100) / 100;
+const fmt = x => r2(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const sfmt = x => x > 0.004 ? '+' + fmt(x) : x < -0.004 ? '\u2212' + fmt(-x) : fmt(0);
+const rng = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 2 ** 32; };
+
+// ---------- state + storage ----------
+let S = { credit: START, stake: 0, lastBet: 0, lastNet: null, mute: false, theme: 'midnight', back: 'lattice', moon: { n: 0, min: null }, shoe: null, round: null };
+let busy = false, pendingPay = 0, revealing = false, saveFailed = false, fast = false, note = '';
+function load() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  if (!s || typeof s.credit !== 'number' || !isFinite(s.credit)) return;
+  S = { ...S, ...s };
+  S.stake = Math.max(0, +S.stake || 0);
+  const r = S.round;
+  if (!r) return;
+  const ok = Array.isArray(r.hands) && r.hands.length && Array.isArray(r.dealer) && r.dealer.length >= 2 &&
+    ['insurance', 'player', 'done'].includes(r.phase) && S.shoe && Array.isArray(S.shoe.cards);
+  if (ok) { r.shoe = S.shoe; if (r.phase !== 'done') note = 'Hand restored after reload'; }
+  else {
+    if (r.phase !== 'done' && +r.staked > 0) { S.credit = r2(S.credit + +r.staked); note = `Saved hand was damaged: stake of ${fmt(+r.staked)} returned`; }
+    S.round = null;
+  }
+  if (S.round && S.round.phase === 'done' && !S.round.credited) creditRound(S.round);
+}
+function save() {
+  try {
+    const o = { v: 1, credit: S.credit, stake: S.stake, lastBet: S.lastBet, lastNet: S.lastNet, mute: S.mute, theme: S.theme, back: S.back, moon: S.moon, shoe: S.shoe,
+      round: S.round ? { ...S.round, shoe: undefined } : null };
+    localStorage.setItem(KEY, JSON.stringify(o));
+    saveFailed = false;
+  } catch { saveFailed = true; }
+}
+load();
+
+// ---------- sound ----------
+const SND = { card1: 'card-place-1', card2: 'card-place-2', shuffle: 'card-fan-1', chip: 'chips-handle-1', win: 'jingles_PIZZI08', bj: 'jingles_STEEL02' };
+let AC = null, flipflop = 0;
+const BUF = {};
+function audioInit() {
+  if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    for (const [k, f] of Object.entries(SND))
+      fetch('sounds/' + f + '.ogg').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { BUF[k] = d; }).catch(() => {});
+  } catch { AC = null; }
+}
+function play(k, vol = 1) {
+  if (S.mute || !AC || !BUF[k]) return;
+  try {
+    const s = AC.createBufferSource(), g = AC.createGain();
+    s.buffer = BUF[k]; g.gain.value = vol; s.connect(g).connect(AC.destination); s.start();
+  } catch {}
+}
+const cardSound = () => play((flipflop ^= 1) ? 'card1' : 'card2', .8);
+addEventListener('pointerdown', audioInit);
+addEventListener('keydown', audioInit);
+
+// ---------- cards on the table ----------
+const SUIT = { S: '\u2660', H: '\u2665', D: '\u2666', C: '\u2663' };
+const SUITNAME = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
+const RNAME = { A: 'Ace', T: '10', J: 'Jack', Q: 'Queen', K: 'King' };
+function paint(s, code) {
+  const r = code[0] === 'T' ? '10' : code[0], u = SUIT[code[1]];
+  s.classList.toggle('red', code[1] === 'H' || code[1] === 'D');
+  s.classList.toggle('court', 'JQK'.includes(code[0]));
+  s.querySelector('.face').innerHTML = `<span class="ix">${r}<i>${u}</i></span><span class="pip">${'JQK'.includes(code[0]) ? r : u}</span><span class="ix b">${r}<i>${u}</i></span>`;
+  s.setAttribute('aria-label', `${RNAME[code[0]] || code[0]} of ${SUITNAME[code[1]]}`);
+  s.dataset.code = code;
+}
+function slotEl(code, i) {
+  const s = document.createElement('div');
+  s.className = 'slot';
+  // a card is dealt once: drop the animation when it ends so nothing can replay it
+  s.addEventListener('animationend', () => s.classList.remove('in', 'sl'));
+  s.style.setProperty('--i', i);
+  s.innerHTML = '<div class="card"><div class="face"></div><div class="back"></div></div>';
+  if (code) paint(s, code); else { s.classList.add('down'); s.dataset.code = ''; s.setAttribute('aria-label', 'face-down card'); }
+  return s;
+}
+function handEl(id) {
+  const h = document.createElement('div');
+  h.className = 'hand'; h.dataset.id = id;
+  h.innerHTML = '<div class="cards"></div><div class="hinfo"><b class="tot"></b><span class="hbet"></span></div><div class="badge"></div>';
+  return h;
+}
+function spotEl() {
+  const s = document.createElement('div');
+  s.className = 'spot';
+  s.innerHTML = '<div class="ring"><span>BET</span></div><b class="amt"></b>';
+  return s;
+}
+function updateSpot() {
+  const sp = $('hands').querySelector('.spot');
+  if (!sp) return;
+  const ring = sp.querySelector('.ring'), v = S.stake;
+  const top = [1000, 500, 100, 25, 5, 1].find(c => v >= c);
+  ring.innerHTML = top ? `<span class="chip c${top}">${top === 1000 ? '1K' : top}</span>` : '<span>BET</span>';
+  sp.querySelector('.amt').textContent = v ? fmt(v) : '';
+}
+
+// card size: one number from the screen, so phone and desktop both fill without scrolling
+function layout() {
+  const app = $('app'), W = app.clientWidth - 20, H = app.clientHeight;
+  const big = innerWidth >= 900 && innerHeight >= 700;   // desktop: a wider table and bigger cards
+  const cw = Math.round(Math.max(40, Math.min(W * 0.22, H * (big ? 0.108 : innerHeight <= 700 ? 0.095 : 0.1), 130)));
+  document.documentElement.style.setProperty('--cw', cw + 'px');
+  const D = $('dCards'), k = D.children.length;
+  D.style.setProperty('--k', Math.max(k, 1));
+  D.style.setProperty('--step', (k > 1 ? Math.min(cw * 0.62, (W - 20 - cw) / (k - 1)) : 0) + 'px');
+  const box = $('hands'), hs = [...box.querySelectorAll('.hand')], n = hs.length;
+  box.classList.toggle('multi', n > 1);
+  const pcw = n >= 3 ? Math.round(cw * 0.78) : cw;
+  box.style.setProperty('--pcw', pcw + 'px');
+  const avail = n ? (box.clientWidth - 8 * (n - 1)) / n - 4 : 0;
+  for (const h of hs) {
+    const C = h.querySelector('.cards'), kk = C.children.length;
+    const step = kk > 1 ? Math.max(4, Math.min(pcw * (n > 1 ? 0.36 : 0.5), (avail - pcw) / (kk - 1))) : 0;
+    C.style.setProperty('--k', Math.max(kk, 1));
+    C.style.setProperty('--step', step + 'px');
+  }
+  fitAll();
+}
+function setFly(s) {
+  const r = s.getBoundingClientRect();
+  s.style.setProperty('--fx', (innerWidth * 0.8 - r.left) + 'px');
+  s.style.setProperty('--fy', (-r.top - r.height * 1.2) + 'px');
+}
+const liveCodes = C => [...C.children].filter(s => s.dataset.live && s.dataset.code).map(s => s.dataset.code);
+// '7/17' while a choice is open; once the round is over a hand just counts as its best total
+function setTot(b, codes, settled) {
+  if (!codes.length) { b.textContent = ''; b.className = 'tot'; return; }
+  b.textContent = settled ? String(E.total(codes).total) : E.label(codes);
+  b.className = 'tot' + (E.total(codes).total > 21 ? ' bust' : '');
+}
+const RES = { blackjack: 'Blackjack', win: 'Win', push: 'Push', lose: 'Lose', bust: 'Bust' };
+function refreshInfo(final) {
+  const st = S.round, settled = !!(final && st && st.phase === 'done');
+  setTot($('dTot'), liveCodes($('dCards')), settled);
+  [...$('hands').querySelectorAll('.hand')].forEach((he, i) => {
+    const h = st && st.hands[i];
+    setTot(he.querySelector('.tot'), liveCodes(he.querySelector('.cards')), settled);
+    if (!final || !h) return;
+    he.classList.toggle('active', st.phase === 'player' && st.active === i);
+    const b = he.querySelector('.badge');
+    if (st.phase === 'done' && h.result) {
+      const multi = st.hands.length > 1;
+      b.textContent = multi ? `${RES[h.result]} ${sfmt(h.payout - h.bet)}` : `${RES[h.result]} ${sfmt(h.payout - h.bet)}`;
+      b.className = 'badge show ' + h.result;
+    } else b.className = 'badge';
+  });
+}
+
+// Bring the table in line with S.round. With anim, new cards are dealt one after another;
+// returns how long that takes in ms.
+function renderTable(anim) {
+  const st = S.round, sp = anim && !RM.matches && !fast;
+  const D = $('dCards'), H = $('hands');
+  if (!st) {
+    D.replaceChildren();
+    if (!H.querySelector('.spot')) H.replaceChildren(spotEl());
+    updateSpot(); refreshInfo(true); layout();
+    return 0;
+  }
+  H.querySelector('.spot')?.remove();
+  const initial = D.children.length === 0;
+  const holeDown = st.phase !== 'done';
+  const dNew = []; let flip = null;
+  st.dealer.forEach((c, i) => {
+    const want = i === 1 && (holeDown || (initial && sp)) ? '' : c;
+    const s = D.children[i];
+    if (s && s.dataset.code === want) return;
+    if (s && s.dataset.code === '' && i === 1 && !holeDown) { flip = { s, code: c }; return; }
+    const ns = slotEl(want, i);
+    if (s) s.replaceWith(ns); else D.append(ns);
+    dNew.push(ns);
+    if (i === 1 && !want && !holeDown) flip = { s: ns, code: c };
+  });
+  while (D.children.length > st.dealer.length) D.lastChild.remove();
+
+  const pNew = [];
+  const byId = new Map([...H.querySelectorAll('.hand')].map(h => [h.dataset.id, h]));
+  const keep = new Set();
+  st.hands.forEach((h, hi) => {
+    let he = byId.get(String(h.id));
+    const fresh = !he;
+    if (fresh) he = handEl(h.id);
+    // move a hand only when it is out of place: re-inserting a node replays its cards' deal animation
+    if (H.children[hi] !== he) H.insertBefore(he, H.children[hi] || null);
+    keep.add(he);
+    const C = he.querySelector('.cards');
+    h.cards.forEach((c, i) => {
+      const s = C.children[i];
+      if (s && s.dataset.code === c) return;
+      const ns = slotEl(c, i);
+      if (s) s.replaceWith(ns); else C.append(ns);
+      pNew.push({ s: ns, slide: fresh && h.fromSplit && i === 0 && !initial });
+    });
+    while (C.children.length > h.cards.length) C.lastChild.remove();
+    he.querySelector('.hbet').textContent = fmt(h.bet);
+  });
+  byId.forEach(he => { if (!keep.has(he)) he.remove(); });
+  layout();
+
+  let order;
+  if (initial && pNew.length >= 2 && dNew.length >= 2) order = [pNew[0], { s: dNew[0] }, pNew[1], { s: dNew[1] }, ...pNew.slice(2), ...dNew.slice(2).map(s => ({ s }))];
+  else order = [...pNew, ...dNew.map(s => ({ s }))];
+  // hole card turns over before the dealer draws
+  if (flip) { const at = order.findIndex(o => o.s && D.contains(o.s) && [...D.children].indexOf(o.s) >= 2); order.splice(at < 0 ? order.length : at, 0, { flip }); }
+
+  let t = 0;
+  for (const o of order) {
+    if (o.flip) {
+      const { s, code } = o.flip;
+      const go = () => { paint(s, code); s.classList.remove('down'); s.dataset.live = 1; refreshInfo(false); if (sp) play('card2', .7); };
+      if (sp) { t += 120; setTimeout(go, t); t += 480; } else go();
+      continue;
+    }
+    const s = o.s;
+    if (sp) {
+      s.style.setProperty('--d', t + 'ms');
+      setFly(s);
+      s.classList.add(o.slide ? 'sl' : 'in');
+      setTimeout(() => { s.dataset.live = 1; refreshInfo(false); cardSound(); }, t + 180);
+      t += 300;
+    } else s.dataset.live = 1;
+  }
+  // a card kept from before is already live
+  for (const s of [...D.children, ...H.querySelectorAll('.slot')]) if (!order.some(o => o.s === s || (o.flip && o.flip.s === s))) s.dataset.live = 1;
+  refreshInfo(false);
+  return sp ? t + 220 : 0;
+}
+
+// ---------- text ----------
+function setMsg(text, tone = '') {
+  const m = $('msg');
+  m.className = tone;
+  m.firstElementChild.textContent = text;
+  fit(m.firstElementChild, m, 16);
+}
+function fit(inner, box, base) {
+  inner.style.fontSize = base ? base + 'px' : '';
+  let fs = parseFloat(getComputedStyle(inner).fontSize), n = 0;
+  const room = box.clientWidth - (parseFloat(getComputedStyle(box).paddingLeft) || 0) * 2;
+  while (inner.scrollWidth > room + .5 && fs > 8 && n++ < 60) { fs -= .5; inner.style.fontSize = fs + 'px'; }
+}
+function fitAll() {
+  for (const id of ['vCredit', 'vBet', 'vRes']) { const b = $(id); fitVal(b); }
+  for (const b of document.querySelectorAll('#hands.multi .hbet')) fitVal(b);
+  for (const b of document.querySelectorAll('#hands:not(.multi) .hbet')) b.style.fontSize = '';
+  const m = $('msg'); fit(m.firstElementChild, m, 16);
+}
+function fitVal(b) {
+  b.style.fontSize = '';
+  let fs = parseFloat(getComputedStyle(b).fontSize), n = 0;
+  while (b.scrollWidth > b.clientWidth + .5 && fs > 8 && n++ < 60) { fs -= .5; b.style.fontSize = fs + 'px'; }
+}
+function message() {
+  const st = S.round;
+  if (note) { const n = note; note = ''; return setMsg(n, 'gold'); }
+  if (saveFailed) return setMsg('Can\u2019t save on this device: a reload will lose progress', 'lose');
+  if (!st) {
+    if (S.credit < R.min && !S.stake) return setMsg('Out of credit', 'lose');
+    return setMsg(S.stake ? `Bet ${fmt(S.stake)}: press DEAL` : 'Place your bet');
+  }
+  if (st.phase === 'insurance') return setMsg(E.isBlackjack(st.hands[0].cards) ? 'Blackjack! Dealer shows an Ace. Even money?' : 'Dealer shows an Ace. Insurance?', 'gold');
+  if (st.phase === 'player') {
+    const h = st.hands[st.active], v = E.label(h.cards);
+    if (st.hands.length > 1) return setMsg(`Hand ${st.active + 1} of ${st.hands.length}: ${v}`);
+    if (st.peeked && h.cards.length === 2) return setMsg(`No dealer Blackjack. You have ${v}`);
+    return setMsg(`You have ${v}`);
+  }
+  // round over
+  const d = E.total(st.dealer).total, hs = st.hands;
+  let text;
+  if (hs.length === 1) {
+    const h = hs[0], p = E.total(h.cards).total;
+    text = {
+      blackjack: 'Blackjack! Pays 3 to 2',
+      win: d > 21 ? `Dealer busts with ${d}. You win` : `You win, ${p} to ${d}`,
+      push: st.dealerBlackjack ? 'Both have Blackjack: push' : `Push, ${p} to ${d}`,
+      lose: st.dealerBlackjack ? 'Dealer has Blackjack' : `Dealer wins, ${d} to ${p}`,
+      bust: `Bust with ${p}`
+    }[h.result];
+  } else {
+    const c = r => hs.filter(h => h.result === r || (r === 'win' && h.result === 'blackjack') || (r === 'lose' && h.result === 'bust')).length;
+    text = [`Dealer ${d > 21 ? 'busts' : d}`, c('win') && `${c('win')} won`, c('push') && `${c('push')} push`, c('lose') && `${c('lose')} lost`].filter(Boolean).join(' \u00b7 ');
+  }
+  if (st.insurance) text += st.insurancePaid ? ' \u00b7 insurance pays' : ' \u00b7 insurance lost';
+  text += ` \u00b7 ${sfmt(st.net)}`;
+  if (st.moonFull) text += ` \u00b7 Full moon ${sfmt(st.moonBonus)}`;
+  const all = st.net + (st.moonBonus || 0);
+  setMsg(text, st.moonFull ? 'gold' : all > 0.004 ? 'win' : all < -0.004 ? 'lose' : 'gold');
+}
+
+// ---------- controls + panel ----------
+const chips = [...document.querySelectorAll('.chip')];
+const maxBet = () => Math.min(R.max, S.credit);
+function show(id, on) { const e = $(id); e.classList.toggle('off', !on); e.inert = !on; }
+function renderUI() {
+  const st = S.round, ph = st && st.phase !== 'done' ? st.phase : 'bet';
+  const broke = ph === 'bet' && !S.stake && S.credit < R.min;
+  show('betCtl', ph === 'bet' && !broke); show('playCtl', ph === 'player'); show('insCtl', ph === 'insurance'); show('brokeCtl', broke);
+  if (broke) $('brokeAsk').textContent = `Credit ${fmt(S.credit)} is below the ${fmt(R.min)} minimum bet. Credits are free.`;
+  const max = maxBet();
+  chips.forEach(b => { b.disabled = busy || S.stake + +b.dataset.v > max + 1e-9; });
+  $('clear').disabled = busy || !S.stake;
+  const rb = $('rebet');
+  if (S.stake > 0) { rb.textContent = '\u00d72'; rb.dataset.mode = 'x2'; rb.disabled = busy || S.stake * 2 > max + 1e-9; rb.title = 'Double the bet'; }
+  else { rb.textContent = 'Rebet'; rb.dataset.mode = 'rebet'; rb.disabled = busy || !S.lastBet || S.lastBet > max + 1e-9; rb.title = S.lastBet ? `Bet ${fmt(S.lastBet)} again` : 'No bet to repeat yet'; }
+  $('deal').disabled = busy || S.stake < R.min;
+  if (ph === 'player') {
+    $('hit').disabled = $('std').disabled = busy;
+    $('dbl').disabled = busy || !E.canDouble(st, S.credit);
+    $('spl').disabled = busy || !E.canSplit(st, S.credit);
+    const h = st.hands[st.active];
+    $('dbl').title = E.canDouble(st) && S.credit < h.bet ? `Needs ${fmt(h.bet)} credit` : '';
+    $('spl').title = E.canSplit(st) && S.credit < h.bet ? `Needs ${fmt(h.bet)} credit` : '';
+  }
+  if (ph === 'insurance') {
+    const c = E.insuranceCost(st);
+    $('insYes').innerHTML = `Yes \u00b7 ${fmt(c)}<small>Y</small>`;
+    $('insYes').disabled = busy || S.credit < c;
+    $('insNo').disabled = busy;
+    // with Blackjack, insurance is "even money": it fixes the result at +bet whatever the dealer holds
+    $('insAsk').textContent = S.credit < c ? `Insurance costs ${fmt(c)}: not enough credit`
+      : E.isBlackjack(st.hands[0].cards) ? `Even money: insurance locks in +${fmt(st.bet)}. Without it: +${fmt(st.bet * 1.5)}, or a push if the dealer has Blackjack`
+      : `Insurance costs ${fmt(c)} and pays 2 to 1 if the dealer has Blackjack`;
+  }
+  $('vCredit').textContent = fmt(S.credit - pendingPay);
+  $('vBet').textContent = fmt(st ? st.staked : S.stake);
+  const res = $('vRes');
+  const hideRes = (st && st.phase !== 'done') || revealing || S.lastNet == null;
+  res.textContent = hideRes ? '\u2014' : sfmt(S.lastNet);
+  res.className = hideRes ? '' : S.lastNet > 0.004 ? 'pos' : S.lastNet < -0.004 ? 'neg' : '';
+  updateSpot();
+  renderMoon();
+  renderMute();
+  fitAll();
+}
+function renderMoon() {
+  const st = S.round, m = S.moon || { n: 0 }, done = st && st.phase === 'done' && st.credited;
+  // while a result is still being dealt out, show the meter as it was; a full moon stays lit until the next deal
+  const n = revealing ? st.moonBefore : done && st.moonFull ? 5 : m.n;
+  const box = $('moon'), was = +box.dataset.n || 0;
+  box.dataset.n = n;
+  box.classList.toggle('full', !revealing && !!(done && st.moonFull));
+  [...box.querySelectorAll('.ph')].forEach((p, i) => { p.classList.toggle('on', i < n); p.classList.toggle('pop', i < n && i >= was && !RM.matches); });
+  const pays = R.moonPays;
+  let text;
+  if (!revealing && done && st.moonFull) text = `Full moon! ${sfmt(st.moonBonus)}`;
+  else if (n > 0 && m.min != null && !revealing) text = `${n} of 5 in a row \u00b7 full moon pays ${fmt(m.min * pays)}`;
+  else text = `Win 5 rounds in a row: full moon pays ${pays}\u00d7`;
+  $('moonTxt').textContent = text;
+  box.setAttribute('aria-label', `Moon meter, ${n} of 5. ${text}`);
+}
+function renderMute() {
+  const b = $('muteBtn');
+  b.innerHTML = S.mute
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path d="M16.5 9.5l5 5m0-5l-5 5"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+  b.setAttribute('aria-label', S.mute ? 'Sound off' : 'Sound on');
+  b.title = (S.mute ? 'Sound off' : 'Sound on') + ' (M)';
+  b.setAttribute('aria-pressed', String(!S.mute));
+}
+
+// ---------- actions ----------
+const inRound = () => S.round && S.round.phase !== 'done';
+function clearTable() { if (S.round && S.round.phase === 'done') { S.shoe = S.round.shoe; S.round = null; renderTable(false); } }
+function addChip(v) {
+  if (busy || inRound()) return;
+  if (S.stake + v > maxBet() + 1e-9) return;
+  clearTable();
+  S.stake = r2(S.stake + v); play('chip', .7);
+  save(); renderUI(); message();
+}
+function clearBet() { if (busy || inRound() || !S.stake) return; S.stake = 0; save(); renderUI(); message(); }
+function rebetOrDouble() {
+  if (busy || inRound()) return;
+  const max = maxBet();
+  if (S.stake > 0) { if (S.stake * 2 > max + 1e-9) return; S.stake = r2(S.stake * 2); }
+  else { if (!S.lastBet || S.lastBet > max + 1e-9) return; clearTable(); S.stake = S.lastBet; }
+  play('chip', .7); save(); renderUI(); message();
+}
+function deal() {
+  if (busy || inRound()) return;
+  if (S.stake < R.min && S.lastBet && S.lastBet <= maxBet() + 1e-9) { clearTable(); S.stake = S.lastBet; }
+  const bet = S.stake;
+  if (bet < R.min || bet > maxBet() + 1e-9) return;
+  S.round = null;
+  $('dCards').replaceChildren(); $('hands').replaceChildren();
+  S.credit = r2(S.credit - bet); S.lastBet = bet; S.stake = 0;
+  S.round = E.deal(S.shoe, bet, rng);
+  after('deal');
+}
+function insure(take) {
+  const st = S.round;
+  if (busy || !st || st.phase !== 'insurance') return;
+  const c = E.insuranceCost(st);
+  if (take) { if (S.credit < c) return; S.credit = r2(S.credit - c); }
+  E.insurance(st, take);
+  after('ins');
+}
+function act(a) {
+  const st = S.round;
+  if (busy || !st || st.phase !== 'player') return;
+  const h = st.hands[st.active];
+  if (a === 'double') { if (!E.canDouble(st, S.credit)) return; S.credit = r2(S.credit - h.bet); E.doubleDown(st); }
+  else if (a === 'split') { if (!E.canSplit(st, S.credit)) return; S.credit = r2(S.credit - h.bet); E.split(st); }
+  else E[a](st);
+  after(a);
+}
+// pay a finished round once: its hands and insurance, then the moon meter. Returns what was paid.
+function creditRound(st) {
+  st.moonBefore = S.moon && S.moon.n > 0 ? S.moon.n : 0;
+  const m = E.moonStep(S.moon, st);
+  S.moon = m.meter; st.moonBonus = m.bonus; st.moonFull = m.full;
+  const pay = r2(st.paid + m.bonus);
+  S.credit = r2(S.credit + pay); st.credited = true; S.lastNet = r2(st.net + m.bonus);
+  return pay;
+}
+function after(kind) {
+  const st = S.round;
+  S.shoe = st.shoe;
+  let shuffled = false;
+  if (st.reshuffled) { st.reshuffled = false; shuffled = true; }
+  if (st.phase === 'done' && !st.credited) { pendingPay = creditRound(st); revealing = true; }
+  save();
+  busy = true;
+  renderUI();
+  if (kind === 'deal') setMsg(shuffled ? 'New shoe shuffled. Good luck!' : 'Good luck!', 'gold');
+  if (shuffled) play('shuffle');
+  const t = renderTable(true);
+  setTimeout(() => {
+    busy = false; pendingPay = 0;
+    const done = revealing; revealing = false;
+    refreshInfo(true); renderUI(); message();
+    if (done) {
+      if (st.moonFull) play('bj', .9);
+      else if (st.hands.some(h => h.result === 'blackjack')) play('bj', .8);
+      else if (st.net > 0.004) play('win', .8);
+    }
+  }, t);
+}
+// back to 5,000 free credits; never while a hand is in play, because its stake is already out of the credit
+function doReset() {
+  if (busy || inRound()) return false;
+  const before = S.credit;
+  S.credit = START; S.stake = 0; S.lastNet = null; S.moon = { n: 0, min: null }; clearTable();
+  save(); renderUI();
+  setMsg(`Credit reset: ${fmt(before)} \u2192 ${fmt(START)}` + (saveFailed ? ' (not saved on this device)' : ''), 'gold');
+  return true;
+}
+function resetCredit() { if (S.credit < R.min && !S.stake) doReset(); }   // the out-of-credit button
+function renderCreditMenu(confirming = false) {
+  const playing = inRound();
+  $('credReset').hidden = confirming; $('credConfirm').hidden = !confirming;
+  $('credReset').disabled = playing || busy;
+  $('credNote').textContent = playing
+    ? `Finish the hand first: ${fmt(S.round.staked)} is on the table.`
+    : `You have ${fmt(S.credit)}. Credits are free; resetting sets them to ${fmt(START)} and clears the moon meter.`;
+  $('credAsk').textContent = `Set your credit from ${fmt(S.credit)} to ${fmt(START)}?` + (S.stake ? ` Your bet of ${fmt(S.stake)} is cleared too.` : '');
+}
+
+// ---------- wiring ----------
+chips.forEach(b => b.addEventListener('click', () => addChip(+b.dataset.v)));
+$('clear').onclick = clearBet;
+$('rebet').onclick = rebetOrDouble;
+$('deal').onclick = deal;
+$('hit').onclick = () => act('hit');
+$('std').onclick = () => act('stand');
+$('dbl').onclick = () => act('double');
+$('spl').onclick = () => act('split');
+$('insYes').onclick = () => insure(true);
+$('insNo').onclick = () => insure(false);
+$('reset').onclick = resetCredit;
+const THEMES = ['midnight', 'emerald', 'ruby', 'graphite'], BACKS = ['lattice', 'stripes', 'dots', 'moon'];
+function applyTheme() {
+  if (!THEMES.includes(S.theme)) S.theme = 'midnight';
+  document.documentElement.dataset.theme = S.theme;
+  document.querySelectorAll('.theme[data-theme]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === S.theme)));
+  if (!BACKS.includes(S.back)) S.back = 'lattice';
+  document.documentElement.dataset.back = S.back;
+  document.querySelectorAll('.backopt').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.back === S.back)));
+  const meta = document.querySelector('meta[name=theme-color]');
+  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+}
+function setTheme(t) { if (!THEMES.includes(t)) return; S.theme = t; save(); applyTheme(); }
+function setBack(p) { if (!BACKS.includes(p)) return; S.back = p; save(); applyTheme(); }
+const toggleMute = () => { S.mute = !S.mute; save(); renderMute(); };
+$('muteBtn').onclick = toggleMute;
+$('menuBtn').onclick = () => { renderCreditMenu(); $('menu').showModal(); };
+$('credReset').onclick = () => { if (!inRound()) { renderCreditMenu(true); $('credYes').focus(); } };
+$('credNo').onclick = () => renderCreditMenu();
+$('credYes').onclick = () => { if (doReset()) $('menu').close(); else renderCreditMenu(); };
+$('menuClose').onclick = () => $('menu').close();
+$('menu').addEventListener('click', e => { if (e.target === $('menu')) $('menu').close(); });
+document.querySelectorAll('.theme[data-theme]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
+document.querySelectorAll('.backopt').forEach(b => b.addEventListener('click', () => setBack(b.dataset.back)));
+// a mouse click shouldn't leave focus on a button, so Space keeps meaning "deal"
+document.addEventListener('pointerup', e => { const b = e.target.closest('button'); if (b && e.pointerType !== '') setTimeout(() => b.blur(), 0); });
+addEventListener('keydown', e => {
+  if ($('menu').open || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  const onButton = e.target.closest && e.target.closest('button');
+  if ((k === ' ' || k === 'enter')) { if (onButton) return; e.preventDefault(); return deal(); }
+  const map = { h: () => act('hit'), s: () => act('stand'), d: () => act('double'), p: () => act('split'), y: () => insure(true), n: () => insure(false), m: toggleMute };
+  if (map[k]) { e.preventDefault(); map[k](); }
+});
+addEventListener('resize', () => layout());
+RM.addEventListener?.('change', () => layout());
+
+applyTheme();
+renderTable(false); refreshInfo(true); renderUI(); message();
+document.fonts?.ready.then(() => { layout(); fitAll(); });
+
+if (TEST) window.__bj = {
+  get S() { return S; }, get busy() { return busy; }, E, save, renderUI,
+  set fast(v) { fast = v; },
+  // put these cards next in the shoe (deal order: player, dealer up, player, dealer hole, then hits)
+  stack(codes) {
+    if (!inRound() && E.needsShuffle(S.shoe)) S.shoe = E.newShoe(rng);
+    const sh = inRound() ? S.round.shoe : S.shoe;
+    sh.cards.splice(sh.pos, codes.length, ...codes);
+    save();
+  }
+};
+try { if ('serviceWorker' in navigator && !TEST && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
+})();
+
+showVersion(document.getElementById('ver'));
