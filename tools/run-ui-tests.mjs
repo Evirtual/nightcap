@@ -26,7 +26,9 @@ try {
   const rows = await page.$$eval('#out tr', trs => trs.map(tr => tr.innerText.replace(/\s+/g, ' ').trim()));
   for (const r of rows) console.log((/^(FAIL|fail)/.test(r) ? '  x ' : '  - ') + r);
   const m = sum.match(/(\d+) \/ (\d+) passed/);
-  const ok = !/fail|not run/i.test(sum) && (m ? m[1] === m[2] : /^All \d+ passed/.test(sum));
+  const all = sum.match(/^All (\d+) passed/);
+  // a run that tested nothing is not a pass
+  const ok = !/fail|not run/i.test(sum) && (m ? m[1] === m[2] && +m[2] > 0 : !!all && +all[1] > 0);
   console.log(`\n${sum} in ${((Date.now() - t0) / 1000).toFixed(1)}s` + (errors.length ? `\ntest page errors: ${errors.join(' | ')}` : ''));
   code = ok ? 0 : 1;
 } finally {
