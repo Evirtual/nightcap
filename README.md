@@ -51,6 +51,6 @@ UI tests run in a browser: `npm run serve`, then open http://127.0.0.1:5190/test
 app in a frame through a `?test`-only hook with a stacked shoe, and check layout at 355×640, 412×923 and
 1280×800. Your saved credit is put back afterwards.
 
-Shared tooling comes from arcade-kit (a folder named `arcade-kit` next to this one; not on GitHub yet): `sw.js`, `js/version.js`, `tools/serve.mjs`, `tools/precache.mjs`, `tools/run-ui-tests.mjs` and `.github/workflows/deploy.yml`. Edit them there, then run `npm run kit` here (with arcade-kit checked out next to this folder).
+Shared tooling comes from [arcade-kit](https://github.com/Evirtual/arcade-kit) (clone it next to this folder): `sw.js`, `js/version.js`, `tools/serve.mjs`, `tools/precache.mjs`, `tools/run-ui-tests.mjs` and `.github/workflows/deploy.yml`. Edit them there, then run `npm run kit` here (with arcade-kit checked out next to this folder).
 
 Deploys: every push to main runs the engine tests and the UI tests in headless Chromium on GitHub Actions. Only if they all pass is the commit published to GitHub Pages. The deploy stamps the commit id into `sw.js` (so installed copies update) and writes `version.json`, shown at the bottom of the Menu. There is nothing to bump by hand. After adding or removing a sound, image, script or stylesheet, run `npm run kit` (or `node tools/precache.mjs`) to refresh `precache.json`, the offline file list; CI fails if it is out of date.
