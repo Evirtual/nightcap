@@ -303,6 +303,31 @@ function checkLayout(label) {
     eq(txt('vCredit'), '5,000.00', 'credit');
     ok(visible('betCtl'), 'betting again');
   });
+  await t('Menu: reset credit to 5,000 anytime, with a confirm step, never mid-hand', async () => {
+    await open(412, 923, fresh({ credit: 120, lastNet: -25 }));
+    await chip(5);
+    $('menuBtn').click(); await sleep(30);
+    ok(/You have 120\.00/.test(txt('credNote')), txt('credNote'));
+    await click('credReset');
+    ok(!$('credConfirm').hidden, 'asks first');
+    ok(/from 120\.00 to 5,000\.00/.test(txt('credAsk')) && /bet of 5\.00 is cleared/.test(txt('credAsk')), txt('credAsk'));
+    $('credNo').click();
+    eq(txt('vCredit'), '120.00', 'Cancel changes nothing');
+    await click('credReset'); $('credYes').click(); await idle();
+    eq(txt('vCredit'), '5,000.00', 'credit');
+    eq(txt('vBet'), '0.00', 'staged bet cleared');
+    eq(txt('vRes'), '\u2014', 'old result cleared');
+    ok(!$('menu').open, 'menu closed');
+    ok(/120\.00 \u2192 5,000\.00/.test(txt('msg')), 'says what happened: ' + txt('msg'));
+    eq(JSON.parse(W.localStorage.getItem(KEY)).credit, 5000, 'saved');
+    // mid-hand: not allowed, and it says why
+    await dealWith(['TS', '9H', '7D', '8C']);
+    $('menuBtn').click(); await sleep(30);
+    ok($('credReset').disabled, 'disabled during a hand');
+    ok(/Finish the hand first: 10\.00 is on the table/.test(txt('credNote')), txt('credNote'));
+    $('menuClose').click();
+    eq(txt('vCredit'), '4,990.00', 'credit untouched mid-hand');
+  });
   await t('big numbers stay whole and fit', async () => {
     await open(355, 640, fresh({ credit: 98765432.1, lastNet: -12345.67 }));
     eq(txt('vCredit'), '98,765,432.10', 'full number');

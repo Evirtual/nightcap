@@ -2,7 +2,8 @@
 
 Free-play blackjack in one page. Works offline and installs as an app (PWA).
 **Free credits only:** no real money, nothing to buy, nothing to cash out. You start with 5,000 credits, kept on
-your device. When you run out, a "Reset to 5,000" button appears.
+your device. When you run out, a "Reset to 5,000" button appears; the Menu also has
+"Reset credit to 5,000" for any time no hand is in play (it asks first).
 
 ## Rules
 

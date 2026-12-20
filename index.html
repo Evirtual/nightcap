@@ -184,6 +184,9 @@ dialog::backdrop{background:#000a}
 .theme[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent)}
 .theme:not([aria-pressed=true]):hover{background:#ffffff0d}
 .theme .mini{width:32px;height:44px;border-radius:4px;background:var(--pat),var(--back);box-shadow:inset 0 0 0 2px var(--back),inset 0 0 0 3px var(--gold),0 2px 6px #0008}
+.credbtn{width:100%}
+.side.go{color:#3a2400;background:linear-gradient(var(--gold2),var(--gold));border-color:#fff3;font-weight:700}
+.side.go:hover{filter:brightness(1.06)}
 .sheet .close{float:right;width:40px;height:40px;margin:-6px -8px 0 0;border-radius:10px;font-size:24px;color:var(--gold)}
 
 @media (prefers-reduced-motion:reduce){.slot.in,.slot.sl{animation:none}.card,.badge,.chip,.deal{transition:none}}
@@ -201,7 +204,7 @@ dialog::backdrop{background:#000a}
 <body>
 <div id="app">
   <header class="top">
-    <button class="icon" id="menuBtn" aria-label="Menu: table theme, card backs and rules" title="Menu: theme, card backs and rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg></button>
+    <button class="icon" id="menuBtn" aria-label="Menu: theme, card backs, credit reset and rules" title="Menu: theme, card backs, credit and rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg></button>
     <h1 class="brand" aria-label="Nightcap 21"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 2.5a9.5 9.5 0 1 0 6 16.9A8 8 0 0 1 15.5 2.5z"/></svg><span>NIGHTCAP</span><b>21</b></h1>
     <button class="icon" id="muteBtn" aria-label="Sound on" title="Sound on (M)"></button>
   </header>
@@ -283,6 +286,13 @@ dialog::backdrop{background:#000a}
       <button class="theme backopt" data-back="stripes" aria-pressed="false"><i class="mini"></i>Stripes</button>
       <button class="theme backopt" data-back="dots" aria-pressed="false"><i class="mini"></i>Dots</button>
       <button class="theme backopt" data-back="moon" aria-pressed="false"><i class="mini"></i>Moon</button>
+    </div>
+    <h3>Credit</h3>
+    <p id="credNote"></p>
+    <button class="side credbtn" id="credReset">Reset credit to 5,000</button>
+    <div id="credConfirm" hidden>
+      <p id="credAsk"></p>
+      <div class="grid2"><button class="side" id="credNo">Cancel</button><button class="side go" id="credYes">Reset</button></div>
     </div>
     <h3>Rules</h3>
     <ul>
@@ -875,10 +885,24 @@ function after(kind) {
     }
   }, t);
 }
-function resetCredit() {
-  if (busy || inRound() || S.credit >= R.min || S.stake) return;
-  S.credit = START; S.lastNet = null; S.lastBet = 0; clearTable();
-  save(); renderUI(); setMsg(saveFailed ? 'Credit reset to 5,000.00 (not saved on this device)' : 'Credit reset to 5,000.00', 'gold');
+// back to 5,000 free credits; never while a hand is in play, because its stake is already out of the credit
+function doReset() {
+  if (busy || inRound()) return false;
+  const before = S.credit;
+  S.credit = START; S.stake = 0; S.lastNet = null; clearTable();
+  save(); renderUI();
+  setMsg(`Credit reset: ${fmt(before)} \u2192 ${fmt(START)}` + (saveFailed ? ' (not saved on this device)' : ''), 'gold');
+  return true;
+}
+function resetCredit() { if (S.credit < R.min && !S.stake) doReset(); }   // the out-of-credit button
+function renderCreditMenu(confirming = false) {
+  const playing = inRound();
+  $('credReset').hidden = confirming; $('credConfirm').hidden = !confirming;
+  $('credReset').disabled = playing || busy;
+  $('credNote').textContent = playing
+    ? `Finish the hand first: ${fmt(S.round.staked)} is on the table.`
+    : `You have ${fmt(S.credit)}. Credits are free; resetting sets them to ${fmt(START)}.`;
+  $('credAsk').textContent = `Set your credit from ${fmt(S.credit)} to ${fmt(START)}?` + (S.stake ? ` Your bet of ${fmt(S.stake)} is cleared too.` : '');
 }
 
 // ---------- wiring ----------
@@ -908,7 +932,10 @@ function setTheme(t) { if (!THEMES.includes(t)) return; S.theme = t; save(); app
 function setBack(p) { if (!BACKS.includes(p)) return; S.back = p; save(); applyTheme(); }
 const toggleMute = () => { S.mute = !S.mute; save(); renderMute(); };
 $('muteBtn').onclick = toggleMute;
-$('menuBtn').onclick = () => $('menu').showModal();
+$('menuBtn').onclick = () => { renderCreditMenu(); $('menu').showModal(); };
+$('credReset').onclick = () => { if (!inRound()) { renderCreditMenu(true); $('credYes').focus(); } };
+$('credNo').onclick = () => renderCreditMenu();
+$('credYes').onclick = () => { if (doReset()) $('menu').close(); else renderCreditMenu(); };
 $('menuClose').onclick = () => $('menu').close();
 $('menu').addEventListener('click', e => { if (e.target === $('menu')) $('menu').close(); });
 document.querySelectorAll('.theme[data-theme]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
