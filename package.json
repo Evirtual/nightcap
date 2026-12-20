@@ -1,0 +1,9 @@
+{
+  "name": "nightcap-21",
+  "private": true,
+  "description": "Nightcap 21: free-play blackjack PWA. Free credits only, no real money.",
+  "scripts": {
+    "test": "node --test tests/engine.test.mjs",
+    "serve": "node tools/serve.mjs . 5190"
+  }
+}

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Nightcap 21 - UI tests</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font:14px/1.4 system-ui,sans-serif;background:#111;color:#ddd;margin:16px}
+h1{font-size:18px;margin:0 0 4px}p{margin:0 0 12px;color:#999}
+table{border-collapse:collapse;width:100%;max-width:980px}td{padding:4px 8px;border-bottom:1px solid #333;vertical-align:top}
+.pass{color:#5ad17a}.fail{color:#ff6b6b;font-weight:600}
+#stage{position:fixed;right:8px;bottom:8px;border:1px solid #444;background:#000;transform-origin:100% 100%}
+#sum{font-weight:700;margin:8px 0}
+</style></head><body>
+<h1>Nightcap 21 &mdash; UI tests</h1>
+<p>Plays the real app in a frame with a stacked shoe (<code>?test</code> hook): betting, payouts, split, double, insurance, reload, keys,
+and layout at 355&times;640, 412&times;923 and 1280&times;800. Your saved credit is put back when the run ends.
+Serve the folder (<code>npm run serve</code>) and open <code>/tests/ui.html</code>.</p>
+<div id="sum">Running&hellip;</div>
+<table id="out"></table>
+<iframe id="stage" title="app under test"></iframe>
+<script>
+const KEY = 'nightcap21';
+const backup = localStorage.getItem(KEY);
+const restore = () => backup == null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, backup);
+const frame = document.getElementById('stage'), out = document.getElementById('out');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let W, errors = [];
+const $ = id => W.document.getElementById(id);
+const txt = id => $(id).textContent.trim();
+const num = s => parseFloat(String(s).replace(/,/g, '').replace('\u2212', '-'));
+const ok = (c, m) => { if (!c) throw new Error(m); };
+const eq = (a, b, m) => { if (a !== b) throw new Error(`${m}: got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`); };
+const fresh = (over = {}) => JSON.stringify({ v: 1, credit: 5000, stake: 0, lastBet: 0, lastNet: null, mute: true, shoe: null, round: null, ...over });
+
+async function open(w, h, saved = fresh(), animate = false) {
+  frame.style.width = w + 'px'; frame.style.height = h + 'px';
+  frame.style.transform = `scale(${Math.min(1, 320 / w, 460 / h)})`;
+  if (saved !== null) localStorage.setItem(KEY, saved);
+  await new Promise(r => { frame.onload = r; frame.src = '../index.html?test&t=' + Date.now(); });
+  W = frame.contentWindow; errors = [];
+  W.addEventListener('error', e => errors.push(e.message));
+  W.addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
+  await W.document.fonts.ready;
+  W.__bj.fast = !animate;
+  await sleep(50);
+}
+async function idle(max = 8000) {
+  const t = Date.now();
+  while (W.__bj.busy) { if (Date.now() - t > max) throw new Error('still busy after ' + max + 'ms'); await sleep(30); }
+  await sleep(30);
+}
+const click = async id => { const b = $(id); ok(!b.disabled, `#${id} is disabled`); ok(!b.closest('.off'), `#${id} is hidden`); b.click(); await idle(); };
+const key = async k => { W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true })); await idle(); };
+const chip = async v => { const b = W.document.querySelector(`.chip[data-v="${v}"]`); ok(!b.disabled, `chip ${v} disabled`); b.click(); await idle(); };
+const visible = id => !$(id).classList.contains('off');
+// stack the shoe, add chips (default 5 + 5 = 10), deal
+async function dealWith(cards, chips = [5, 5]) {
+  W.__bj.stack(cards);
+  for (const c of chips) await chip(c);
+  await click('deal');
+}
+
+const results = [];
+async function t(name, fn) {
+  const row = out.insertRow();
+  try { await fn(); if (errors.length) throw new Error('page error: ' + errors.join(' | ')); row.innerHTML = `<td class="pass">pass</td><td>${name}</td><td></td>`; results.push(true); }
+  catch (e) { row.innerHTML = `<td class="fail">FAIL</td><td>${name}</td><td>${String(e.message).replace(/</g, '&lt;')}</td>`; results.push(false); console.error(name, e); }
+}
+
+// ---- layout checks ----
+const rect = el => el.getBoundingClientRect();
+const inside = (a, b, pad = 0.5) => a.left >= b.left - pad && a.right <= b.right + pad && a.top >= b.top - pad && a.bottom <= b.bottom + pad;
+const overlap = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+function checkLayout(label) {
+  const d = W.document.documentElement, vw = W.innerWidth, vh = W.innerHeight;
+  ok(d.scrollHeight <= vh && d.scrollWidth <= vw, `${label}: page scrolls (${d.scrollWidth}x${d.scrollHeight} in ${vw}x${vh})`);
+  const view = { left: 0, top: 0, right: vw, bottom: vh };
+  const parts = ['.top', '#table', '#controls', '#panel'].map(s => [s, rect(W.document.querySelector(s))]);
+  for (const [s, r] of parts) ok(inside(r, view), `${label}: ${s} leaves the screen`);
+  for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++)
+    ok(!overlap(parts[i][1], parts[j][1]), `${label}: ${parts[i][0]} overlaps ${parts[j][0]}`);
+  const table = rect($('table'));
+  const zones = [['#dealer', rect($('dealer'))], ['#msg', rect($('msg'))], ['#arc', rect($('arc'))], ['#hands', rect($('hands'))]];
+  for (const [s, r] of zones) ok(inside(r, table, 12), `${label}: ${s} outside the table`);
+  for (let i = 0; i < zones.length; i++) for (let j = i + 1; j < zones.length; j++)
+    ok(!overlap(zones[i][1], zones[j][1]), `${label}: ${zones[i][0]} overlaps ${zones[j][0]}`);
+  for (const s of W.document.querySelectorAll('.slot')) ok(inside(rect(s), table), `${label}: a card leaves the table`);
+  const hands = [...W.document.querySelectorAll('.hand')].map(rect);
+  for (let i = 0; i < hands.length; i++) for (let j = i + 1; j < hands.length; j++) ok(!overlap(hands[i], hands[j]), `${label}: hands ${i} and ${j} overlap`);
+  for (const b of W.document.querySelectorAll('#panel b, .hbet')) ok(b.scrollWidth <= b.clientWidth + 1, `${label}: "${b.textContent}" is cut off`);
+  const m = $('msg').firstElementChild; ok(rect(m).width <= rect($('msg')).width + 1 || m.scrollWidth <= rect($('msg')).width, `${label}: message is cut off`);
+  for (const b of W.document.querySelectorAll('.ctl:not(.off) button')) ok(inside(rect(b), view), `${label}: button ${b.id || b.textContent} off screen`);
+}
+
+(async () => {
+  await t('deal deducts the bet; Bet shows it; Result is a dash during the hand', async () => {
+    await open(412, 923);
+    await dealWith(['TS', '9H', '7D', '8C']);
+    eq(txt('vCredit'), '4,990.00', 'credit');
+    eq(txt('vBet'), '10.00', 'bet');
+    eq(txt('vRes'), '\u2014', 'result');
+    ok(visible('playCtl') && !visible('betCtl'), 'play buttons should show');
+    eq(W.document.querySelectorAll('#dCards .slot.down').length, 1, 'hole card face down');
+    eq(W.document.querySelector('#dCards .slot.down').dataset.code, '', 'hole card face not in the page');
+  });
+  await t('push shows 0.00, not a win; bet returned', async () => {
+    await click('std');   // 17 v 17
+    eq(txt('vRes'), '0.00', 'result');
+    ok(!$('vRes').classList.contains('pos'), 'push must not be coloured as a win');
+    eq(txt('vCredit'), '5,000.00', 'credit');
+    ok(/Push/.test(txt('msg')), 'message: ' + txt('msg'));
+    eq(W.document.querySelectorAll('#dCards .slot.down').length, 0, 'hole card turned over');
+    ok(visible('betCtl'), 'bet controls back');
+  });
+  await t('blackjack pays 3:2 (bet 10 wins 15.00)', async () => {
+    await open(412, 923);
+    await dealWith(['AS', '9H', 'KD', '7C']);
+    eq(txt('vCredit'), '5,015.00', 'credit');
+    eq(txt('vRes'), '+15.00', 'result');
+    eq(W.document.querySelector('.badge').textContent, 'Blackjack +15.00', 'badge');
+  });
+  await t('bust loses the bet (H key)', async () => {
+    await open(412, 923);
+    await dealWith(['TS', '9H', '6D', '8C', 'KH']);
+    await key('h');
+    eq(txt('vRes'), '\u221210.00', 'result');
+    eq(txt('vCredit'), '4,990.00', 'credit');
+    ok(/Bust/.test(txt('msg')), txt('msg'));
+    eq(W.__bj.S.round.dealer.length, 2, 'dealer does not draw');
+  });
+  await t('double: one card, stake doubled, wins 20.00 (D key)', async () => {
+    await open(412, 923);
+    await dealWith(['6S', '6H', '5D', 'TC', 'TD', 'KS']);
+    await key('d');
+    eq(txt('vBet'), '20.00', 'bet');
+    eq(txt('vRes'), '+20.00', 'result');
+    eq(txt('vCredit'), '5,020.00', 'credit');
+  });
+  await t('split: two hands, active hand highlighted, each settled (P key)', async () => {
+    await open(412, 923);
+    await dealWith(['8S', '9H', '8D', 'TC', '3H', 'TS', 'KD']);
+    await key('p');
+    eq(W.document.querySelectorAll('.hand').length, 2, 'two hands');
+    eq(txt('vCredit'), '4,980.00', 'second bet taken');
+    ok(W.document.querySelectorAll('.hand')[0].classList.contains('active'), 'first hand active');
+    await key('h');      // 8 3 T = 21, moves on
+    ok(W.document.querySelectorAll('.hand')[1].classList.contains('active'), 'second hand active');
+    await key('s');      // 18 v 19
+    const badges = [...W.document.querySelectorAll('.badge')].map(b => b.textContent);
+    eq(badges.join(' | '), 'Win +10.00 | Lose \u221210.00', 'badges');
+    eq(txt('vRes'), '0.00', 'net');
+    eq(txt('vCredit'), '5,000.00', 'credit');
+  });
+  await t('insurance vs Ace: costs half, pays 2:1 on dealer blackjack (net 0)', async () => {
+    await open(412, 923);
+    await dealWith(['9S', 'AH', '9D', 'KC']);
+    ok(visible('insCtl'), 'insurance offered');
+    ok(/5\.00/.test(txt('insYes')), 'yes button shows the cost: ' + txt('insYes'));
+    await click('insYes');
+    eq(txt('vRes'), '0.00', 'net');
+    eq(txt('vCredit'), '5,000.00', 'credit');
+    ok(/insurance pays/.test(txt('msg')), txt('msg'));
+  });
+  await t('insurance declined, no dealer blackjack: play goes on (N key)', async () => {
+    await open(412, 923);
+    await dealWith(['TS', 'AH', 'TD', '6C']);
+    await key('n');
+    ok(visible('playCtl'), 'play buttons');
+    ok(/No dealer Blackjack/.test(txt('msg')), txt('msg'));
+    eq(txt('vCredit'), '4,990.00', 'no insurance taken');
+  });
+  await t('reload mid-hand resumes the same hand and stake', async () => {
+    await open(412, 923);
+    await dealWith(['8S', '6H', '8D', 'TC', '3H', 'TS']);
+    await key('p');
+    const before = JSON.stringify(W.__bj.S.round.hands.map(h => h.cards));
+    await open(412, 923, null);
+    eq(JSON.stringify(W.__bj.S.round.hands.map(h => h.cards)), before, 'same cards');
+    eq(txt('vCredit'), '4,980.00', 'credit');
+    eq(txt('vBet'), '20.00', 'bet');
+    ok(visible('playCtl'), 'play buttons');
+    ok(/restored/.test(txt('msg')), txt('msg'));
+    eq(W.document.querySelectorAll('.hand').length, 2, 'two hands drawn');
+    await key('s'); await key('s');
+    eq(W.__bj.S.round.phase, 'done', 'round finished');
+  });
+  await t('Space deals the last bet again', async () => {
+    await open(412, 923);
+    await dealWith(['TS', '9H', '9D', '8C']);
+    await key('s');      // 19 v 17
+    eq(txt('vRes'), '+10.00', 'result');
+    W.__bj.stack(['TS', '9H', '9D', '8C']);
+    await key(' ');
+    eq(W.__bj.S.round.bet, 10, 'same bet');
+    eq(txt('vCredit'), '5,000.00', 'credit after second deal');
+  });
+  await t('chips and \u00d72 stop at credit; Clear empties the bet', async () => {
+    await open(412, 923, fresh({ credit: 40 }));
+    ok(W.document.querySelector('.chip[data-v="100"]').disabled, '100 chip disabled');
+    await chip(25);
+    ok($('rebet').disabled, '\u00d72 would pass credit');
+    eq(txt('rebet'), '\u00d72', 'label');
+    ok(W.document.querySelector('.chip[data-v="25"]').disabled, 'second 25 would pass credit');
+    await chip(5); await chip(5); await chip(5);
+    eq(txt('vBet'), '40.00', 'bet');
+    await click('clear');
+    eq(txt('vBet'), '0.00', 'cleared');
+  });
+  await t('out of credit: Reset to 5,000 appears and works', async () => {
+    await open(412, 923, fresh({ credit: 0.5 }));
+    ok(visible('brokeCtl') && !visible('betCtl'), 'reset shown');
+    await click('reset');
+    eq(txt('vCredit'), '5,000.00', 'credit');
+    ok(visible('betCtl'), 'betting again');
+  });
+  await t('big numbers stay whole and fit', async () => {
+    await open(355, 640, fresh({ credit: 98765432.1, lastNet: -12345.67 }));
+    eq(txt('vCredit'), '98,765,432.10', 'full number');
+    eq(txt('vRes'), '\u221212,345.67', 'signed');
+    const b = $('vCredit'); ok(b.scrollWidth <= b.clientWidth + 1, 'credit cut off');
+  });
+  await t('deal animation runs and ends (cards end face up, totals shown)', async () => {
+    await open(412, 923, fresh(), true);
+    W.__bj.stack(['TS', '9H', '7D', '8C']);
+    await chip(5); await click('deal');
+    eq(txt('dTot'), '9', 'dealer shows up card only');
+    eq(W.document.querySelector('.hand .tot').textContent, '17', 'player total');
+  });
+
+  for (const [w, h] of [[355, 640], [412, 923], [1280, 800]]) {
+    await t(`layout ${w}\u00d7${h}: betting, 4 split hands, results`, async () => {
+      await open(w, h);
+      checkLayout('betting');
+      await chip(1000); await chip(100); await chip(25);
+      checkLayout('bet placed');
+      await click('clear'); await chip(1000);
+      await dealWith(['8S', '9H', '8D', 'TC', '8H', '8C', '2S', '2D', '2H', '2C', '5D', '9S', '9C', '9D'], []);
+      checkLayout('one hand');
+      await key('p'); await key('p'); await key('p');
+      eq(W.document.querySelectorAll('.hand').length, 4, 'four hands');
+      await key('h'); await key('h');
+      checkLayout('four hands');
+      while (W.__bj.S.round.phase === 'player') await key('s');
+      checkLayout('results');
+      ok(W.document.querySelectorAll('.badge.show').length === 4, 'four result badges');
+      $('rulesBtn').click(); await sleep(50);
+      const r = rect(W.document.querySelector('#rules .sheet'));
+      ok(r.top >= 0 && r.bottom <= W.innerHeight + 1 && r.left >= 0 && r.right <= W.innerWidth + 1, 'rules sheet fits the screen');
+      $('rulesClose').click();
+    });
+  }
+
+  restore();
+  const pass = results.filter(Boolean).length;
+  const sum = document.getElementById('sum');
+  sum.textContent = `${pass} / ${results.length} passed`;
+  sum.className = pass === results.length ? 'pass' : 'fail';
+  document.title = sum.textContent;
+})();
+</script>
+</body></html>

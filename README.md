@@ -1,0 +1,44 @@
+# Nightcap 21
+
+Free-play blackjack in one page. Works offline and installs as an app (PWA).
+**Free credits only:** no real money, nothing to buy, nothing to cash out. You start with 5,000 credits, kept on
+your device. When you run out, a "Reset to 5,000" button appears.
+
+## Rules
+
+- 6-deck shoe, reshuffled at a cut card about 75% of the way through
+- Dealer stands on all 17s (soft 17 too)
+- Dealer checks for Blackjack with an Ace or 10-value card up
+- Blackjack pays 3:2
+- Insurance offered against an Ace: costs half the bet, pays 2:1
+- Double on any first two cards, also after a split
+- Split same-value pairs up to 4 hands; split Aces get one card each and can't be split again
+- 21 after a split is not Blackjack
+- Table limit 1 to 10,000 per bet, never more than your credit
+
+Keys: Space or Enter deal, H hit, S stand, D double, P split, Y/N insurance, M sound.
+
+A hand in progress is saved with the shoe, so a reload carries on instead of losing the stake.
+
+## Files
+
+- `index.html`: the whole app. The engine sits in `<script id="engine">` (shoe, hand values, deal, peek,
+  insurance, hit, stand, double, split, dealer play, settle) and has no DOM code; the UI script follows it.
+- `sw.js`, `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png`: offline cache and install.
+- `sounds/`: Kenney CC0 clips (licence files included).
+- `tools/serve.mjs`: local static server. `tools/icons.html` draws the icons.
+
+## Tests
+
+```
+npm test
+```
+
+Runs the engine tests with `node:test`, including a 200,000-round basic-strategy simulation that has to land
+near the expected house edge (about -0.4%).
+
+UI tests run in a browser: `npm run serve`, then open http://127.0.0.1:5190/tests/ui.html. They play the real
+app in a frame through a `?test`-only hook with a stacked shoe, and check layout at 355×640, 412×923 and
+1280×800. Your saved credit is put back afterwards.
+
+After changing any file, bump `VERSION` in `sw.js` so installed copies update.
