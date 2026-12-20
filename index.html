@@ -167,6 +167,11 @@ dialog::backdrop{background:#000a}
   #app{max-width:640px;padding-top:16px;padding-bottom:16px;--gap:12px}
   .brand{font-size:26px}
 }
+@media (min-width:900px) and (min-height:700px){
+  #app{max-width:760px}
+  #arc{max-width:520px}
+  #msg{font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -225,7 +230,7 @@ dialog::backdrop{background:#000a}
       </div>
     </div>
     <div class="ctl off" id="brokeCtl" inert>
-      <div class="ask">Credits are free and have no cash value.</div>
+      <div class="ask" id="brokeAsk">Credits are free and have no cash value.</div>
       <button class="wide" id="reset">Reset to 5,000</button>
     </div>
   </div>
@@ -486,6 +491,8 @@ function paint(s, code) {
 function slotEl(code, i) {
   const s = document.createElement('div');
   s.className = 'slot';
+  // a card is dealt once: drop the animation when it ends so nothing can replay it
+  s.addEventListener('animationend', () => s.classList.remove('in', 'sl'));
   s.style.setProperty('--i', i);
   s.innerHTML = '<div class="card"><div class="face"></div><div class="back"></div></div>';
   if (code) paint(s, code); else { s.classList.add('down'); s.dataset.code = ''; s.setAttribute('aria-label', 'face-down card'); }
@@ -515,7 +522,8 @@ function updateSpot() {
 // card size: one number from the screen, so phone and desktop both fill without scrolling
 function layout() {
   const app = $('app'), W = app.clientWidth - 20, H = app.clientHeight;
-  const cw = Math.round(Math.max(40, Math.min(W * 0.22, H * 0.1, 118)));
+  const big = innerWidth >= 900 && innerHeight >= 700;   // desktop: a wider table and bigger cards
+  const cw = Math.round(Math.max(40, Math.min(W * 0.22, H * (big ? 0.118 : 0.1), 130)));
   document.documentElement.style.setProperty('--cw', cw + 'px');
   const D = $('dCards'), k = D.children.length;
   D.style.setProperty('--k', Math.max(k, 1));
@@ -539,18 +547,19 @@ function setFly(s) {
   s.style.setProperty('--fy', (-r.top - r.height * 1.2) + 'px');
 }
 const liveCodes = C => [...C.children].filter(s => s.dataset.live && s.dataset.code).map(s => s.dataset.code);
-function setTot(b, codes) {
+// '7/17' while a choice is open; once the round is over a hand just counts as its best total
+function setTot(b, codes, settled) {
   if (!codes.length) { b.textContent = ''; b.className = 'tot'; return; }
-  b.textContent = E.label(codes);
+  b.textContent = settled ? String(E.total(codes).total) : E.label(codes);
   b.className = 'tot' + (E.total(codes).total > 21 ? ' bust' : '');
 }
 const RES = { blackjack: 'Blackjack', win: 'Win', push: 'Push', lose: 'Lose', bust: 'Bust' };
 function refreshInfo(final) {
-  const st = S.round;
-  setTot($('dTot'), liveCodes($('dCards')));
+  const st = S.round, settled = !!(final && st && st.phase === 'done');
+  setTot($('dTot'), liveCodes($('dCards')), settled);
   [...$('hands').querySelectorAll('.hand')].forEach((he, i) => {
     const h = st && st.hands[i];
-    setTot(he.querySelector('.tot'), liveCodes(he.querySelector('.cards')));
+    setTot(he.querySelector('.tot'), liveCodes(he.querySelector('.cards')), settled);
     if (!final || !h) return;
     he.classList.toggle('active', st.phase === 'player' && st.active === i);
     const b = he.querySelector('.badge');
@@ -592,11 +601,13 @@ function renderTable(anim) {
   const pNew = [];
   const byId = new Map([...H.querySelectorAll('.hand')].map(h => [h.dataset.id, h]));
   const keep = new Set();
-  st.hands.forEach(h => {
+  st.hands.forEach((h, hi) => {
     let he = byId.get(String(h.id));
     const fresh = !he;
     if (fresh) he = handEl(h.id);
-    H.append(he); keep.add(he);
+    // move a hand only when it is out of place: re-inserting a node replays its cards' deal animation
+    if (H.children[hi] !== he) H.insertBefore(he, H.children[hi] || null);
+    keep.add(he);
     const C = he.querySelector('.cards');
     h.cards.forEach((c, i) => {
       const s = C.children[i];
@@ -672,7 +683,7 @@ function message() {
     if (S.credit < R.min && !S.stake) return setMsg('Out of credit', 'lose');
     return setMsg(S.stake ? `Bet ${fmt(S.stake)}: press DEAL` : 'Place your bet');
   }
-  if (st.phase === 'insurance') return setMsg('Dealer shows an Ace. Insurance?', 'gold');
+  if (st.phase === 'insurance') return setMsg(E.isBlackjack(st.hands[0].cards) ? 'Blackjack! Dealer shows an Ace. Even money?' : 'Dealer shows an Ace. Insurance?', 'gold');
   if (st.phase === 'player') {
     const h = st.hands[st.active], v = E.label(h.cards);
     if (st.hands.length > 1) return setMsg(`Hand ${st.active + 1} of ${st.hands.length}: ${v}`);
@@ -708,6 +719,7 @@ function renderUI() {
   const st = S.round, ph = st && st.phase !== 'done' ? st.phase : 'bet';
   const broke = ph === 'bet' && !S.stake && S.credit < R.min;
   show('betCtl', ph === 'bet' && !broke); show('playCtl', ph === 'player'); show('insCtl', ph === 'insurance'); show('brokeCtl', broke);
+  if (broke) $('brokeAsk').textContent = `Credit ${fmt(S.credit)} is below the ${fmt(R.min)} minimum bet. Credits are free.`;
   const max = maxBet();
   chips.forEach(b => { b.disabled = busy || S.stake + +b.dataset.v > max + 1e-9; });
   $('clear').disabled = busy || !S.stake;
@@ -728,7 +740,10 @@ function renderUI() {
     $('insYes').innerHTML = `Yes \u00b7 ${fmt(c)}<small>Y</small>`;
     $('insYes').disabled = busy || S.credit < c;
     $('insNo').disabled = busy;
-    $('insAsk').textContent = S.credit < c ? `Insurance costs ${fmt(c)}: not enough credit` : `Insurance costs ${fmt(c)} and pays 2 to 1 if the dealer has Blackjack`;
+    // with Blackjack, insurance is "even money": it fixes the result at +bet whatever the dealer holds
+    $('insAsk').textContent = S.credit < c ? `Insurance costs ${fmt(c)}: not enough credit`
+      : E.isBlackjack(st.hands[0].cards) ? `Even money: insurance locks in +${fmt(st.bet)}. Without it: +${fmt(st.bet * 1.5)}, or a push if the dealer has Blackjack`
+      : `Insurance costs ${fmt(c)} and pays 2 to 1 if the dealer has Blackjack`;
   }
   $('vCredit').textContent = fmt(S.credit - pendingPay);
   $('vBet').textContent = fmt(st ? st.staked : S.stake);

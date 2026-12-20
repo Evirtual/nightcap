@@ -47,6 +47,9 @@ async function idle(max = 8000) {
   const t = Date.now();
   while (W.__bj.busy) { if (Date.now() - t > max) throw new Error('still busy after ' + max + 'ms'); await sleep(30); }
   await sleep(30);
+  // a background tab can run CSS animations behind the game's timers: wait for those too
+  const anims = W.document.getAnimations ? W.document.getAnimations() : [];
+  if (anims.length) await Promise.race([Promise.all(anims.map(a => a.finished.catch(() => {}))), sleep(max)]);
 }
 const click = async id => { const b = $(id); ok(!b.disabled, `#${id} is disabled`); ok(!b.closest('.off'), `#${id} is hidden`); b.click(); await idle(); };
 const key = async k => { W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true })); await idle(); };
@@ -185,6 +188,21 @@ function checkLayout(label) {
     ok(/No dealer Blackjack/.test(txt('msg')), txt('msg'));
     eq(txt('vCredit'), '4,990.00', 'no insurance taken');
   });
+  await t('Blackjack vs Ace: offered as even money, taking it pays +bet', async () => {
+    await open(412, 923);
+    await dealWith(['AS', 'AH', 'KD', '6C']);
+    ok(/Even money/.test(txt('msg')), txt('msg'));
+    ok(/locks in \+10\.00.*\+15\.00/.test(txt('insAsk')), txt('insAsk'));
+    await key('y');
+    eq(txt('vRes'), '+10.00', 'result');
+  });
+  await t('soft total shows 7/17 while playing, best total once settled', async () => {
+    await open(412, 923);
+    await dealWith(['AS', '9H', '6D', '8C']);
+    eq(W.document.querySelector('.hand .tot').textContent, '7/17', 'during play');
+    await key('s');             // 17 v 17
+    eq(W.document.querySelector('.hand .tot').textContent, '17', 'settled');
+  });
   await t('reload mid-hand resumes the same hand and stake', async () => {
     await open(412, 923);
     await dealWith(['8S', '6H', '8D', 'TC', '3H', 'TS']);
@@ -225,6 +243,7 @@ function checkLayout(label) {
   await t('out of credit: Reset to 5,000 appears and works', async () => {
     await open(412, 923, fresh({ credit: 0.5 }));
     ok(visible('brokeCtl') && !visible('betCtl'), 'reset shown');
+    ok(/0\.50 is below the 1\.00 minimum/.test(txt('brokeAsk')), 'says why: ' + txt('brokeAsk'));
     await click('reset');
     eq(txt('vCredit'), '5,000.00', 'credit');
     ok(visible('betCtl'), 'betting again');
@@ -241,6 +260,28 @@ function checkLayout(label) {
     await chip(5); await click('deal');
     eq(txt('dTot'), '9', 'dealer shows up card only');
     eq(W.document.querySelector('.hand .tot').textContent, '17', 'player total');
+  });
+
+  await t('Hit, Split and Stand animate only the new cards (no re-deal)', async () => {
+    await open(412, 923, fresh(), true);
+    const starts = [];
+    W.document.addEventListener('animationstart', e => starts.push(e.target.dataset.code || 'hole'), true);
+    W.__bj.stack(['8S', '6H', '8D', 'TC', '2H', '3S', '4D', 'KC', '9D']);
+    await chip(5); await click('deal');
+    eq(starts.join(), '8S,6H,8D,hole', 'deal');
+    starts.length = 0;
+    await click('spl');            // 8S gets 2H; 8D slides to the new hand
+    eq(starts.sort().join(), '2H,8D', 'split');
+    starts.length = 0;
+    await click('hit');            // 8 2 3
+    eq(starts.join(), '3S', 'hit');
+    starts.length = 0;
+    await click('std');            // second hand gets 4D
+    eq(starts.join(), '4D', 'stand to next hand');
+    starts.length = 0;
+    await click('std');            // dealer: hole turns over (a transition, not an animation), draws K
+    eq(starts.join(), 'KC', 'dealer draw');
+    eq(W.__bj.S.round.phase, 'done', 'round over');
   });
 
   for (const [w, h] of [[355, 640], [412, 923], [1280, 800]]) {
