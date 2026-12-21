@@ -120,6 +120,41 @@ function checkLayout(label) {
     document.title = 'UI tests not run';
     return;
   }
+  await t('355x640: no text ends with one short word alone on its last line (main screen and every Menu page)', async () => {
+    await open(355, 640);
+    const D = W.document, rg = D.createRange(), cs = e => W.getComputedStyle(e);
+    // a block whose last line is one word, less than half as wide as its widest line
+    const lone = b => {
+      const tw = D.createTreeWalker(b, 4), ws = [];
+      for (let n; (n = tw.nextNode());) {
+        const pe = n.parentElement; if (pe !== b && !cs(pe).display.startsWith('inline')) continue;
+        const re = /[^\s\u00a0]+/g; let m;
+        while ((m = re.exec(n.data))) { rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const r = rg.getBoundingClientRect(); if (r.height) ws.push({ r, w: m[0] }); }
+      }
+      if (ws.length < 3) return null;
+      const lines = [];
+      for (const { r, w } of ws) { let l = lines.find(l => Math.abs(l.top - r.top) < 6); if (!l) lines.push(l = { top: r.top, left: r.left, right: r.right, words: [] }); l.left = Math.min(l.left, r.left); l.right = Math.max(l.right, r.right); l.words.push(w); }
+      const end = lines.reduce((a, l) => l.top > a.top ? l : a);
+      return lines.length > 1 && end.words.length === 1 && end.words[0].length > 1 && end.right - end.left < 0.5 * Math.max(...lines.map(l => l.right - l.left)) ? end.words[0] : null;
+    };
+    const bad = [];
+    const scan = (root, where) => {
+      for (const b of root.querySelectorAll('*')) {
+        if (!b.getClientRects().length || cs(b).display.startsWith('inline') && !cs(b).display.includes('block')) continue;
+        if (![...b.childNodes].some(n => n.nodeType === 3 && n.data.trim() || n.nodeType === 1 && cs(n).display === 'inline')) continue;
+        const w = lone(b); if (w) bad.push(`${where}: "${b.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}" ends with "${w}"`);
+      }
+    };
+    scan(D.body, 'main');
+    $('menuBtn').click(); await sleep(60);
+    const dlg = D.querySelector('dialog[open]'), tabs = dlg ? [...dlg.querySelectorAll('[role=tab]')] : [];
+    if (dlg && !tabs.length) scan(dlg, 'Menu');
+    for (const tb of tabs) { tb.click(); await sleep(40); scan(dlg, 'Menu ' + tb.textContent.trim()); }
+    if (dlg) dlg.close(); await sleep(40);
+    ok(!bad.length, 'lines ending in one word: ' + bad.join(' | '));
+    await open(412, 923);
+  });
+
   for (const [w, h] of [[355, 640], [412, 923]]) await t(`${w}x${h}: a face card's corner index and suit are never covered by its picture frame`, async () => {
     await open(w, h);
     await dealWith(['KH', '9C', 'QS', '8D']);

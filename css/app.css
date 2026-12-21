@@ -1,7 +1,11 @@
 /* the Android navigation bar is painted in the manifest's theme_color, fixed when the app is installed:
    --nav is that colour, the bottom of the page in the default look, and every look fades into it at the bottom */
 :root{--nav:#050d1b}
-:root{color-scheme:dark;--ink:#f6eedb;--gold:#f5c451;--gold2:#ffe39a;--goldd:#9a6a16;--win:#5fe08a;--lose:#ff7a7a;--cw:64px;--gap:8px}
+/* no word left alone on a line: text wraps "pretty"; buttons, table cells, headings and labels split their lines evenly.
+   Only the wrap style is set, so text kept on one line (white-space:nowrap) stays that way. */
+*{text-wrap-style:pretty}
+button,button *,td,td *,th,th *,h1,h2,h3,label,label *{text-wrap-style:balance}
+:root{color-scheme:dark;--ink:#f6eedb;--gold:#f5c451;--gold2:#ffe39a;--goldd:#9a6a16;--win:#5fe08a;--lose:#ff7a7a;--cw:64px;--gap:14px}
 /* table themes: [data-theme] sits on <html>, and on each swatch so it can show its own colours */
 :root,[data-theme=midnight]{--bg:#050d1b;--bg2:#0a1b38;--glow:#12305e;--f1:#1d5a96;--f2:#123f73;--f3:#0b2a52;--f4:#08203f;
   --rail:#0a1a33;--deep:#06142b;--tint:#cfe0ff;--dim:#b9c3d6;--back:#0d2852;--side:#0d2347;--side2:#13305e;--b1:#173a6e;--b2:#0e2650}
@@ -123,7 +127,7 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 
 /* controls: every set sits in the same grid cell, so the box keeps one height */
 #controls{display:grid;flex:none}
-.ctl{grid-area:1/1;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.ctl{grid-area:1/1;display:flex;flex-direction:column;justify-content:center;gap:16px}   /* room between the chips and the Deal row */
 .ctl.off{visibility:hidden;pointer-events:none}
 .chips{display:flex;justify-content:space-between;gap:4px;padding:0 2px}
 .chip{--c:#e9e4da;--t:#1b2436;width:min(calc((min(100vw,600px) - 52px)/6),7.2dvh,58px);aspect-ratio:1;border-radius:50%;flex:none;
@@ -159,10 +163,11 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 
 /* bottom panel */
 #panel{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;border-radius:14px;overflow:hidden;background:var(--deep);border:1px solid #f5c45166}
-#panel div{padding:7px 8px 8px;text-align:center;overflow:hidden}
+#panel div{padding:5px 8px 6px;text-align:center;overflow:hidden}
 #panel div+div{border-left:1px solid #f5c45133}
-#panel small{display:block;font:600 11px/1 Rubik;letter-spacing:.16em;text-transform:uppercase;color:color-mix(in srgb,var(--tint) 67%,transparent);margin-bottom:5px}
-#panel b{display:block;font:400 clamp(15px,2.6dvh,20px)/1.1 Bungee,sans-serif;color:var(--gold2);white-space:nowrap;overflow:hidden}
+#panel small{display:block;font:600 10px/1 Rubik;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--tint) 67%,transparent);margin-bottom:4px}
+/* the panel is a quiet footer: smaller than the controls above it */
+#panel b{display:block;font:400 clamp(13px,2.1dvh,16px)/1.1 Bungee,sans-serif;color:var(--gold2);white-space:nowrap;overflow:hidden}
 #panel b.pos{color:var(--win)}#panel b.neg{color:var(--lose)}
 
 /* rules sheet */
@@ -188,6 +193,8 @@ dialog::backdrop{background:#000a}
 @media (prefers-reduced-motion:reduce){.slot.in,.slot.sl,.ph.pop,#moon.full .ph{animation:none}.card,.badge,.chip,.deal{transition:none}}
 /* short phones: the moon meter needs a little room, so the arc, band and spacing give some back */
 @media (max-height:700px){
+  #app{--gap:10px}
+  .ctl{gap:11px}
   .mid{gap:4px;padding:2px 0}
   #arc{height:46px}
   #msg{height:30px}
