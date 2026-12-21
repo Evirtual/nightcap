@@ -233,6 +233,8 @@ function checkLayout(label) {
     await open(412, 923, null);
     eq(W.document.documentElement.dataset.theme, 'emerald', 'after reload');
     eq(W.document.querySelector('meta[name=theme-color]').content, W.getComputedStyle(W.document.documentElement).getPropertyValue('--glow').trim(), 'status bar colour = top of the page');
+    { const mf = await (await fetch(new URL('../manifest.webmanifest', location.href))).json(), css = await (await fetch(new URL('../css/app.css', location.href))).text(), v = k => W.getComputedStyle(W.document.documentElement).getPropertyValue(k).trim(), bg = (css.match(/:root[^{]*\{[^}]*--bg:\s*(#[0-9a-fA-F]+)/) || [])[1];
+      eq(mf.theme_color, v('--nav'), 'navigation bar colour (fixed at install) = the colour the page fades into at the bottom'); eq(mf.background_color, mf.theme_color, 'splash colour = navigation bar'); eq(bg, v('--nav'), 'the default look already ends in that colour, so no band shows'); }
     checkLayout('emerald');
   });
   await t('card backs: picking one changes the face-down card, is saved and survives a reload', async () => {

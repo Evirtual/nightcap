@@ -1,3 +1,6 @@
+/* the Android navigation bar is painted in the manifest's theme_color, fixed when the app is installed:
+   --nav is that colour, the bottom of the page in the default look, and every look fades into it at the bottom */
+:root{--nav:#050d1b}
 :root{color-scheme:dark;--ink:#f6eedb;--gold:#f5c451;--gold2:#ffe39a;--goldd:#9a6a16;--win:#5fe08a;--lose:#ff7a7a;--cw:64px;--gap:8px}
 /* table themes: [data-theme] sits on <html>, and on each swatch so it can show its own colours */
 :root,[data-theme=midnight]{--bg:#050d1b;--bg2:#0a1b38;--glow:#12305e;--f1:#1d5a96;--f2:#123f73;--f3:#0b2a52;--f4:#08203f;
@@ -11,7 +14,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{overflow:hidden;color:var(--ink);font:16px/1.35 Rubik,system-ui,sans-serif;
-  background:linear-gradient(var(--glow),transparent 72px) fixed,linear-gradient(transparent calc(100% - 72px),var(--glow)) fixed,radial-gradient(120% 70% at 50% 0,var(--glow) 0,var(--bg2) 45%,var(--bg) 100%) fixed,var(--bg)}
+  background:linear-gradient(var(--glow),transparent 72px) fixed,linear-gradient(transparent calc(100% - 40px),var(--nav)) fixed,radial-gradient(120% 70% at 50% 0,var(--glow) 0,var(--bg2) 45%,var(--bg) 100%) fixed,var(--bg)}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;border:0;background:none;padding:0}
 button:disabled{cursor:default}
 button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
