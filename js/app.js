@@ -489,7 +489,7 @@ function applyTheme() {
   document.documentElement.dataset.back = S.back;
   document.querySelectorAll('.backopt').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.back === S.back)));
   const meta = document.querySelector('meta[name=theme-color]');
-  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--glow').trim(); // top of the page, so the status bar meets it without a seam;
 }
 function setTheme(t) { if (!THEMES.includes(t)) return; S.theme = t; save(); applyTheme(); }
 function setBack(p) { if (!BACKS.includes(p)) return; S.back = p; save(); applyTheme(); }

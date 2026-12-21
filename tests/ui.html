@@ -232,7 +232,7 @@ function checkLayout(label) {
     eq(txt('vCredit'), '5,000.00', 'credit untouched');
     await open(412, 923, null);
     eq(W.document.documentElement.dataset.theme, 'emerald', 'after reload');
-    ok(/#|rgb/.test(W.document.querySelector('meta[name=theme-color]').content), 'browser bar colour set');
+    eq(W.document.querySelector('meta[name=theme-color]').content, W.getComputedStyle(W.document.documentElement).getPropertyValue('--glow').trim(), 'status bar colour = top of the page');
     checkLayout('emerald');
   });
   await t('card backs: picking one changes the face-down card, is saved and survives a reload', async () => {
