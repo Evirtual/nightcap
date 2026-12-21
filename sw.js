@@ -12,7 +12,7 @@ const LEGACY = { 'nightcap-21': 'nightcap21-', 'velvet-river-6': 'velvetriver6-'
 
 self.addEventListener('install', e => {
   e.waitUntil(fetch('precache.json', { cache: 'no-store' }).then(r => r.json())
-    .then(files => caches.open(NAME).then(c => c.addAll(files)))
+    .then(files => caches.open(NAME).then(c => c.addAll(files.map(f => new Request(f, { cache: 'reload' }))))) // not from the HTTP cache
     .then(() => self.skipWaiting()));
 });
 
@@ -28,9 +28,17 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   // this game's files: network first so updates show at once, the cached copy when offline
   if (url.origin === location.origin && url.pathname.startsWith(SCOPE)) {
-    e.respondWith(fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(NAME).then(c => c.put(req, copy)); }
-      return res;
+    // cache: 'no-cache' revalidates with the server: GitHub Pages sends max-age=600, so a plain fetch could
+    // return a copy up to 10 minutes old after a release. Unchanged files cost a small 304.
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
+      if (!res.ok || res.type !== 'basic') return res;
+      const copy = res.clone();
+      caches.open(NAME).then(c => c.put(req, copy));
+      // hand the page a copy marked no-cache: the browser's memory cache would otherwise reuse a script or
+      // stylesheet for 10 minutes when an open tab is reloaded, without asking this worker
+      const headers = new Headers(res.headers);
+      headers.set('cache-control', 'no-cache');
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     }).catch(() => caches.open(NAME).then(c => c.match(req, { ignoreSearch: true })
       .then(r => r || c.match(SCOPE + 'index.html')).then(r => r || c.match(SCOPE)))));
     return;
