@@ -163,9 +163,9 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 
 /* bottom panel */
 #panel{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;border-radius:14px;overflow:hidden;background:var(--deep);border:1px solid #f5c45166}
-#panel div{padding:5px 8px 6px;text-align:center;overflow:hidden}
+#panel div{padding:8px 8px 9px;text-align:center;overflow:hidden}
 #panel div+div{border-left:1px solid #f5c45133}
-#panel small{display:block;font:600 10px/1 Rubik;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--tint) 67%,transparent);margin-bottom:4px}
+#panel small{display:block;font:600 10px/1 Rubik;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--tint) 67%,transparent);margin-bottom:7px}
 /* the panel is a quiet footer: smaller than the controls above it */
 #panel b{display:block;font:400 clamp(13px,2.1dvh,16px)/1.1 Bungee,sans-serif;color:var(--gold2);white-space:nowrap;overflow:hidden}
 #panel b.pos{color:var(--win)}#panel b.neg{color:var(--lose)}
@@ -204,7 +204,7 @@ dialog::backdrop{background:#000a}
   #player{min-height:calc(var(--cw)*1.4 + 42px)}
 }
 @media (min-width:700px) and (min-height:700px){
-  #app{max-width:640px;padding-top:16px;padding-bottom:16px;--gap:12px}
+  #app{max-width:640px;padding-top:12px;padding-bottom:16px;--gap:11px}
   .brand{font-size:26px}
 }
 @media (min-width:900px) and (min-height:700px){
