@@ -1,6 +1,6 @@
-# From arcade-kit (the shared folder next to the games): edit it there, then run `npm run kit` in each game.
-# Every push: engine tests, the offline file list, and the in-browser UI tests in Chromium.
-# Only if all pass does main go live on GitHub Pages, stamped with its commit id.
+# The pipeline lives in arcade-kit (a reusable workflow). Every push: engine tests, the served kit files,
+# the offline file list, and the in-browser UI tests in Chromium. Only if all pass does main go live on
+# GitHub Pages, stamped with its commit id. Move to another kit release with  npx arcade-kit bump vX.Y.Z
 name: Test and deploy
 on:
   push:
@@ -18,42 +18,5 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Engine tests
-        run: npm test
-      - name: Offline file list is current
-        run: node tools/precache.mjs --check
-      - name: Install Chromium for the UI tests
-        run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
-      - name: UI tests in a real browser
-        run: node tools/run-ui-tests.mjs
-        env:
-          CI: 'true'
-
-  deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: test
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Stamp the release
-        run: |
-          short="${GITHUB_SHA::7}"
-          sed -i "s/^const BUILD = 'dev';/const BUILD = '${short}';/" sw.js
-          grep -q "const BUILD = '${short}';" sw.js
-          printf '{"commit":"%s","date":"%s"}\n' "$short" "$(git show -s --format=%cI HEAD)" > version.json
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-      - id: deployment
-        uses: actions/deploy-pages@v4
+  kit:
+    uses: Evirtual/arcade-kit/.github/workflows/deploy.yml@v1.0.0

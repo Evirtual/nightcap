@@ -1,4 +1,4 @@
-// From arcade-kit (the shared folder next to the games): edit it there, then run `npm run kit` in each game.
+// Copied from arcade-kit by `npx arcade-kit sync`. Do not edit here: change it in arcade-kit, tag a release, bump the game.
 // Offline cache. Every game on evirtual.github.io shares one web address, so each keeps its own caches,
 // named after its folder, and never deletes another game's. BUILD is the commit id, stamped in on deploy,
 // so each release starts a fresh cache; precache.json lists the files to keep offline.

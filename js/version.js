@@ -1,4 +1,4 @@
-// From arcade-kit (the shared folder next to the games): edit it there, then run `npm run kit` in each game.
+// Copied from arcade-kit by `npx arcade-kit sync`. Do not edit here: change it in arcade-kit, tag a release, bump the game.
 // Shows which release is running. version.json is written by the deploy; a copy run from your own disk has none.
 function showVersion(el) {
   if (!el) return;
