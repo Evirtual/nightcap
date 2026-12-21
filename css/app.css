@@ -89,7 +89,8 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .ix i{font-style:normal;font-size:.82em;line-height:1}
 .ix.b{top:auto;left:auto;bottom:5%;right:7%;transform:rotate(180deg)}
 .pip{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--w)*.56);line-height:1}
-.court .pip{inset:22% 20%;border:calc(var(--w)*.025) solid #c9952e;border-radius:calc(var(--w)*.06);background:linear-gradient(#fff6dc,#f4dfae);font:400 calc(var(--w)*.4)/1 Bungee,sans-serif}
+/* the frame stays clear of the corner index; the index is never covered */
+.court .pip{inset:22% 29%;border:calc(var(--w)*.025) solid #c9952e;border-radius:calc(var(--w)*.06);background:linear-gradient(#fff6dc,#f4dfae);font:400 calc(var(--w)*.32)/1 Bungee,sans-serif}
 .slot.in{animation:deal .34s cubic-bezier(.2,.75,.3,1) var(--d,0ms) both}
 .slot.sl{animation:slide .3s ease-out var(--d,0ms) both}
 @keyframes deal{from{transform:translate(var(--fx,40vw),var(--fy,-50vh)) rotate(-28deg);opacity:0}to{transform:none;opacity:1}}

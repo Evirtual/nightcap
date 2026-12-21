@@ -120,6 +120,19 @@ function checkLayout(label) {
     document.title = 'UI tests not run';
     return;
   }
+  for (const [w, h] of [[355, 640], [412, 923]]) await t(`${w}x${h}: a face card's corner index and suit are never covered by its picture frame`, async () => {
+    await open(w, h);
+    await dealWith(['KH', '9C', 'QS', '8D']);
+    const faces = [...W.document.querySelectorAll('.court .face')];
+    ok(faces.length >= 2, 'face cards on the table: ' + faces.length);
+    for (const f of faces) {
+      const pip = f.querySelector('.pip').getBoundingClientRect();
+      for (const ix of f.querySelectorAll('.ix')) {
+        const r = ix.getBoundingClientRect(), o = Math.min(r.right, pip.right) - Math.max(r.left, pip.left) > 0.5 && Math.min(r.bottom, pip.bottom) - Math.max(r.top, pip.top) > 0.5;
+        ok(!o, `${f.textContent.trim().slice(0, 2)}: the corner index runs under the picture frame`);
+      }
+    }
+  });
   await t('deal deducts the bet; Bet shows it; Result is a dash during the hand', async () => {
     await open(412, 923);
     await dealWith(['TS', '9H', '7D', '8C']);
