@@ -382,3 +382,43 @@ dialog::backdrop{background:#000a}
 @keyframes icSplR{from{transform:none}to{transform:rotate(12deg) translateX(3px)}}
 .act:disabled .ic *{animation:none!important}
 @media (prefers-reduced-motion:reduce){.act .ic *{animation:none!important}}
+
+/* ===== celebration: a full-screen moment for something big, in the style of the slot's big wins =====
+   rays turn in the moment's colour (--rc), coins rain for money, the title pops, the amount counts up; tap anywhere to continue */
+#cel{position:fixed;inset:0;z-index:80;display:grid;place-items:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:radial-gradient(60% 50% at 50% 45%,#2a0a1ce6,#000000f2)}
+#cel[hidden]{display:none}
+#cel canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#cel .rays{position:absolute;left:50%;top:45%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;pointer-events:none;opacity:.35;
+  background:repeating-conic-gradient(from 0deg,var(--rc) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 10%,transparent 70%);mask:radial-gradient(closest-side,#000 10%,transparent 70%)}
+#cel .box{position:relative;z-index:1;width:min(100%,560px);padding:28px 18px;text-align:center;transform:translateY(-3vh);background:radial-gradient(closest-side,#000000c0,#00000080 60%,transparent)}
+#cel .art{width:clamp(84px,14dvh,130px);height:clamp(84px,14dvh,130px);margin:0 auto 6px}
+#cel .art:empty{display:none}
+#cel .art svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--rc) 60%,transparent))}
+#celTitle{margin:0;padding:0 6px;font:400 clamp(40px,11vw,88px)/1.1 Bungee,sans-serif;white-space:nowrap;
+  background:var(--grad,linear-gradient(#fffbe0,#ffd24a 45%,#ff8a1a 80%,#c2410c));-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:var(--tsh,drop-shadow(0 4px 0 #5a0d00) drop-shadow(0 0 24px #ff8a1aaa))}
+#celLine{margin:10px 0 0;padding:0 6px;text-wrap:balance;font:800 clamp(14px,3.6vw,20px) Rubik,sans-serif;letter-spacing:3px;text-transform:uppercase;color:#ffe9b0}
+#celLine:empty{display:none}
+#celAmt{margin:14px 0 0;font:900 clamp(40px,11vw,84px)/1.1 Rubik,sans-serif;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 0 18px var(--rc),0 4px 0 #0008}
+#celAmt:empty{display:none}
+#cel[data-quiet="1"] #celAmt{font-size:clamp(30px,8vw,56px)}
+#celSub{margin:10px 0 0;font:500 14px/1.45 Rubik,sans-serif;color:#ffffffc0}
+#celSub span{display:block;padding:0 6px;text-wrap:balance}
+#cel .hint{margin:22px 0 0;font:600 13px Rubik,sans-serif;color:#ffffffa0}
+#cel.in{animation:celIn .3s ease-out}
+#cel.in .rays{animation:celRays 14s linear infinite}
+#cel.in .art{animation:celArt .8s cubic-bezier(.2,1.6,.4,1) .05s both}
+#cel.in #celTitle{animation:celTier .6s cubic-bezier(.2,1.7,.4,1) .15s both}
+#cel.in #celLine{animation:celUp .5s .35s both}
+#cel.in #celAmt{animation:celUp .5s .45s both}
+#cel.in #celSub{animation:celUp .5s .6s both}
+#cel.in .hint{animation:celUp .5s 1.1s both}
+#cel.pulse #celAmt{animation:celPulse .5s ease-out}
+@keyframes celIn{from{opacity:0}}
+@keyframes celRays{to{transform:rotate(360deg)}}
+@keyframes celArt{from{opacity:0;transform:translateY(-40px) scale(.4) rotate(-14deg)}}
+@keyframes celTier{0%{transform:scale(.2) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes celUp{from{transform:translateY(14px);opacity:0}}
+@keyframes celPulse{40%{transform:scale(1.15)}}
+@media (prefers-reduced-motion:reduce){#cel.in,#cel.in *,#cel.pulse #celAmt{animation:none!important}}

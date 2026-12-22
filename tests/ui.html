@@ -419,6 +419,12 @@ function checkLayout(label) {
     ok(/Full moon \+25\.00/.test(txt('msg')), txt('msg'));
     eq(txt('vRes'), '+50.00', 'result = hand +25.00 and bonus +25.00');
     eq(txt('vCredit'), '5,190.00', 'credit: 10+25+5+100+25 won, push 0, bonus 25');
+    { const c = $('cel'), r = c.getBoundingClientRect(); ok(!c.hidden, 'the full moon fills the screen');
+      ok(Math.abs(r.width - W.innerWidth) < 1 && Math.abs(r.height - W.innerHeight) < 1, 'it covers the whole screen');
+      eq(txt('celTitle'), 'Full moon!', 'title'); eq(txt('celLine'), '5 rounds in a row', 'line'); eq(txt('celAmt'), '+25.00', 'the bonus');
+      eq(txt('celSub'), 'bonus added to your creditthis round +50.00 in all', 'where it went, and the round in all');
+      const t = $('celTitle'); ok(t.scrollWidth <= t.clientWidth + .5, 'the title fits on one line');
+      c.click(); ok(c.hidden, 'a tap closes it'); }
     await dealWith(WIN, [5]); await key('s');
     eq(lit(), 1, 'meter starts again after a full moon');
     await open(412, 923, null);
@@ -578,6 +584,28 @@ function checkLayout(label) {
     ok(rule, 'a touch-screen rule hides .act small and .keys');
     ok(W.document.querySelector('#menu .keys kbd'), 'the menu\u2019s key list sits inside .keys');
     eq(W.getComputedStyle($('hit').querySelector('small')).display, 'block', 'with a mouse the letters still show');
+  });
+
+  await t('celebration at 355 wide: the title and amount stay on one line; a small line may wrap, but never leaves one word alone', async () => {
+    await open(355, 640);
+    // the words of an element grouped by the line they sit on
+    const rows = x => {
+      const out = new Map(), tw = W.document.createTreeWalker(x, 4), rg = W.document.createRange();
+      for (let n; (n = tw.nextNode());) for (const m of n.data.matchAll(/\S+/g)) {
+        rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
+        const top = Math.round(rg.getBoundingClientRect().top / 4); out.set(top, (out.get(top) || 0) + 1);
+      }
+      return [...out.values()];
+    };
+    for (const o of [{ title: 'Full moon!', line: '5 rounds in a row', amount: 125000, sub: ['bonus added to your credit', 'this round +250,000.00 in all'], rc: '#ffe39a' }]) {
+      W.__bj.celebrate(o); await sleep(30);
+      for (const id of ['celTitle', 'celAmt']) { const x = $(id); ok(x.scrollWidth <= x.clientWidth + .5 && rows(x).length === 1, `${id} "${x.textContent}" on one line (${W.getComputedStyle(x).fontSize})`); }
+      for (const x of [$('celLine'), ...W.document.querySelectorAll('#celSub span')]) {
+        const r = rows(x), words = r.reduce((a, b) => a + b, 0);
+        ok(x.scrollWidth <= x.clientWidth + .5 && (words < 2 || r.every(n => n >= 2)), `"${x.textContent}": no lone word (${r.join(' + ')})`);
+      }
+      $('cel').click(); ok($('cel').hidden, 'closed');
+    }
   });
 
   restore();
