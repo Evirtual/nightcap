@@ -220,3 +220,6 @@ dialog::backdrop{background:#000a}
 @supports (text-box:trim-both cap alphabetic){#panel div{padding:10px 8px 11px}#panel small{text-box:trim-both cap alphabetic;margin-bottom:10.5px}#panel b{text-box:trim-both cap alphabetic;overflow-x:clip;overflow-y:visible}}
 /* in each cell the label sits at the top and the amount at the bottom: an amount shrunk to fit keeps the same baseline and the same gap below */
 @supports (text-box:trim-both cap alphabetic){#panel>div{display:flex;flex-direction:column;justify-content:space-between}}
+.appname{font-weight:600;opacity:.85}.ver.appname+.ver{margin-top:2px}
+/* the title alone, as big as the room between the header buttons allows (at least 14px of space on each side), up to 24px */
+.top{container-type:inline-size}.brand{font-size:clamp(14px,calc((100cqw - 116px) / 5.84),24px)}

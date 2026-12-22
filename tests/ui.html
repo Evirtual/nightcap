@@ -88,12 +88,13 @@ function checkLayout(label) {
     ok(!overlap(zones[i][1], zones[j][1]), `${label}: ${zones[i][0]} overlaps ${zones[j][0]}`);
   // one centre line: the NIGHTCAP word, DEALER, the table and the bottom panel
   const mid = r => (r.left + r.right) / 2, axis = mid(table);
-  for (const s of ['.brand>span', '.tag>span', '#panel']) {
+  for (const s of ['.tag>span', '#panel']) {
     const c = mid(rect(W.document.querySelector(s)));
     ok(Math.abs(c - axis) <= 1.5, `${label}: ${s} is ${(c - axis).toFixed(1)}px off the centre line`);
   }
-  for (const s of ['.brand svg', '.brand b']) for (const btn of ['menuBtn', 'muteBtn'])
-    ok(!overlap(rect(W.document.querySelector(s)), rect($(btn))), `${label}: ${s} runs into #${btn}`);
+  { const tt = W.document.querySelector('.brand>span').getBoundingClientRect(), tp = W.document.querySelector('.top').getBoundingClientRect(), off = (tt.left + tt.right) / 2 - (tp.left + tp.right) / 2;
+    ok(Math.abs(off) <= 1.5, `${label}: the title is ${off.toFixed(1)}px off the middle of the header`);
+    for (const b of W.document.querySelectorAll('.top button')) if (b.offsetParent) ok(!overlap(tt, b.getBoundingClientRect()), `${label}: the title runs into #${b.id}`); }
   for (const s of W.document.querySelectorAll('.slot')) ok(inside(rect(s), table), `${label}: a card leaves the table`);
   const hands = [...W.document.querySelectorAll('.hand')].map(rect);
   for (let i = 0; i < hands.length; i++) for (let j = i + 1; j < hands.length; j++) ok(!overlap(hands[i], hands[j]), `${label}: hands ${i} and ${j} overlap`);
