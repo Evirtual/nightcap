@@ -553,14 +553,15 @@ function checkLayout(label) {
     }
   });
 
-  await t('the active hand\u2019s gold border: left gap = right, top = bottom, and the sides at most 2px wider (when the total and bet are wider than the cards)', async () => {
-    for (const [w, h] of [[355, 640], [412, 923]]) {
+  await t('the active hand\u2019s gold border: the same gap on all four sides around what it holds', async () => {
+    for (const [w, h] of [[355, 640], [412, 923]]) for (const chips of [[5], [1000]]) {   // a 1,000 bet makes the total-and-bet row wider than the cards
       await open(w, h);
-      await dealWith(['TS', '9H', '6D', '8C']);
+      await dealWith(['TS', '9H', '6D', '8C'], chips);
       const hd = W.document.querySelector('.hand.active'); ok(hd, `${w}: a hand is active`);
       const b = rect(hd), cs = [...hd.querySelectorAll('.cards .slot')].map(rect), info = rect(hd.querySelector('.hinfo'));
-      const gaps = [Math.min(...cs.map(r => r.left)) - b.left, b.right - Math.max(...cs.map(r => r.right)), Math.min(...cs.map(r => r.top)) - b.top, b.bottom - info.bottom];
-      ok(Math.abs(gaps[0] - gaps[1]) <= 1 && Math.abs(gaps[2] - gaps[3]) <= 1 && gaps[0] - gaps[2] >= -1 && gaps[0] - gaps[2] <= 2, `${w}: left, right, top and bottom gaps differ: ${gaps.map(g => g.toFixed(1)).join(' / ')}`);
+      const all = [...cs, info];   // the border hugs the hand's content: the cards, and the total-and-bet row when a big bet makes it wider
+      const gaps = [Math.min(...all.map(r => r.left)) - b.left, b.right - Math.max(...all.map(r => r.right)), Math.min(...cs.map(r => r.top)) - b.top, b.bottom - info.bottom];
+      ok(Math.max(...gaps) - Math.min(...gaps) <= 1, `${w}, bet ${chips[0]}: left, right, top and bottom gaps differ: ${gaps.map(g => g.toFixed(1)).join(' / ')}`);
     }
   });
 
