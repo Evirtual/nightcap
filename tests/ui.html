@@ -565,6 +565,21 @@ function checkLayout(label) {
     }
   });
 
+  await t('Hit, Stand, Double and Split each carry an icon and a tint of their own; on a touch screen the key letters and the menu\u2019s Keys list are hidden', async () => {
+    await open(412, 923);
+    await dealWith(['TS', '9H', '6D', '8C']);
+    const ids = ['hit', 'std', 'dbl', 'spl'];
+    for (const id of ids) ok($(id).querySelector('svg.ic'), `#${id} has an icon`);
+    const bg = ids.map(id => W.getComputedStyle($(id)).backgroundImage);
+    eq(new Set(bg).size, 4, 'four different button backgrounds');
+    let rule = null;
+    for (const sh of W.document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+      for (const r of rs) if (r.conditionText && /pointer:\s*coarse/.test(r.conditionText) && /hover:\s*none/.test(r.conditionText) && [...r.cssRules].some(x => /\.act small/.test(x.selectorText) && /\.keys/.test(x.selectorText) && x.style.display === 'none')) rule = r; }
+    ok(rule, 'a touch-screen rule hides .act small and .keys');
+    ok(W.document.querySelector('#menu .keys kbd'), 'the menu\u2019s key list sits inside .keys');
+    eq(W.getComputedStyle($('hit').querySelector('small')).display, 'block', 'with a mouse the letters still show');
+  });
+
   restore();
   const pass = results.filter(Boolean).length;
   const sum = document.getElementById('sum');

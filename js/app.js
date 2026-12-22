@@ -352,7 +352,9 @@ function message() {
 // ---------- controls + panel ----------
 const chips = [...document.querySelectorAll('.chip')];
 const maxBet = () => Math.min(R.max, S.credit);
-function show(id, on) { const e = $(id); e.classList.toggle('off', !on); e.inert = !on; }
+function show(id, on) { const e = $(id), was = !e.classList.contains('off'); e.classList.toggle('off', !on); e.inert = !on; if (on && !was) wake(e); }
+function wake(box) { for (const b of box.querySelectorAll('.act')) if (b.querySelector('.ic')) { b.classList.remove('wake', 'tap'); void b.offsetWidth; b.classList.add('wake'); } }
+document.addEventListener('pointerdown', ev => { const b = ev.target.closest && ev.target.closest('#playCtl .act'); if (b && !b.disabled) { b.classList.remove('wake', 'tap'); void b.offsetWidth; b.classList.add('tap'); } });
 function renderUI() {
   const st = S.round, ph = st && st.phase !== 'done' ? st.phase : 'bet';
   const broke = ph === 'bet' && !S.stake && S.credit < R.min;

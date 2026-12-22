@@ -351,3 +351,34 @@ dialog::backdrop{background:#000a}
 /* the active hand's border: the same 8px gap on all four sides, a crisp gold line with a soft glow outside it */
 .hand{padding:8px;border-radius:14px;gap:8px}
 .hand.active{background:#f5c4510f;box-shadow:0 0 0 2px var(--gold),0 0 14px 1px #f5c45140}
+/* keyboard hints only where there is a keyboard: on a touch screen the letters under the buttons and the menu's Keys list mean nothing */
+@media (hover:none) and (pointer:coarse){.act small,.keys{display:none}}
+
+/* the four action buttons: an icon for each action and a tint of its own (Hit gold, Stand honey, Double teal, Split violet) */
+#playCtl .act{display:flex;align-items:center;justify-content:center;gap:10px}
+#playCtl .act .lbl{display:flex;flex-direction:column;align-items:center}
+.act .ic{width:clamp(22px,3.6dvh,28px);height:auto;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.act .ic *{transform-box:fill-box;transform-origin:center}
+#hit .ic .c1{fill:color-mix(in srgb,var(--gold2) 70%,#fff)}
+#hit .ic .c0{fill:color-mix(in srgb,var(--gold) 60%,#fff)}
+#dbl .ic .k0,#dbl .ic .k1{fill:#ffffff14}
+#spl .ic rect{fill:#0b1a3a}
+#spl .ic .s0{transform:rotate(-12deg) translateX(-3px)}
+#spl .ic .s1{transform:rotate(12deg) translateX(3px)}
+#std{background:linear-gradient(#ffd98a,#eea93a)}
+#dbl{background:linear-gradient(color-mix(in srgb,var(--b1) 78%,#1fb5a4),color-mix(in srgb,var(--b2) 82%,#1fb5a4))}
+#spl{background:linear-gradient(color-mix(in srgb,var(--b1) 78%,#9b6bff),color-mix(in srgb,var(--b2) 82%,#9b6bff))}
+/* the moves: Hit deals a card in, Stand raises the palm, Double drops a chip onto the stack, Split fans the cards apart */
+.act.wake .ic .c1,.act.tap .ic .c1{animation:icHit .5s cubic-bezier(.2,.8,.3,1.2)}
+.act.wake .ic .palm,.act.tap .ic .palm{animation:icStand .55s ease-out}
+.act.wake .ic .k1,.act.tap .ic .k1{animation:icDbl .5s cubic-bezier(.3,0,.3,1.4)}
+.act.wake .ic .s0,.act.tap .ic .s0{animation:icSplL .55s ease-out}
+.act.wake .ic .s1,.act.tap .ic .s1{animation:icSplR .55s ease-out}
+#std.wake .ic .palm{animation-delay:.06s}#dbl.wake .ic .k1{animation-delay:.12s}#spl.wake .ic rect{animation-delay:.18s}
+@keyframes icHit{from{transform:translate(9px,-7px) rotate(18deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes icStand{0%{transform:translateY(3px) scale(.9)}45%{transform:translateY(-2px) rotate(-8deg)}75%{transform:rotate(5deg)}100%{transform:none}}
+@keyframes icDbl{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+@keyframes icSplL{from{transform:none}to{transform:rotate(-12deg) translateX(-3px)}}
+@keyframes icSplR{from{transform:none}to{transform:rotate(12deg) translateX(3px)}}
+.act:disabled .ic *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.act .ic *{animation:none!important}}
