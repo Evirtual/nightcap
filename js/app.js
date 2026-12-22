@@ -100,8 +100,21 @@ function updateSpot() {
   const sp = $('hands').querySelector('.spot');
   if (!sp) return;
   const ring = sp.querySelector('.ring'), v = S.stake;
-  const top = [1000, 500, 100, 25, 5, 1].find(c => v >= c);
-  ring.innerHTML = top ? `<span class="chip c${top}">${top === 1000 ? '1K' : top}</span>` : '<span>BET</span>';
+  // the bet as real chips: the fewest that make it, chips of one value in one stack, the stacks side by side,
+  // the value printed on each stack's top chip like the chips you pick from
+  const piles = []; let rest = Math.round(v * 100);
+  for (const c of [1000, 500, 100, 25, 5, 1]) { const k = Math.floor(rest / (c * 100)); if (k) { piles.push([c, k]); rest -= k * c * 100; } }
+  if (rest > 0) piles.push([0, 1]);   // cents left over: a plain white chip without a number
+  const key = piles.map(p => p.join('x')).join(',');
+  if (ring.dataset.key === key) return void (sp.querySelector('.amt').textContent = v ? fmt(v) : '');
+  ring.dataset.key = key;
+  const n = piles.length;
+  ring.innerHTML = n ? `<div class="row" style="--k:${n <= 4 ? .56 : .46}">` + piles.map(([c, k]) => {
+    const shown = Math.min(k, 6);   // a taller stack shows six chips and its count
+    return `<span class="pile" style="--h:${shown}" aria-label="${k} \u00d7 ${c || 'change'}">` + Array.from({ length: shown }, (_, i) =>
+      `<span class="chip c${c || 1}" style="--j:${i}">${i === shown - 1 && c ? (c === 1000 ? '1K' : c) : ''}</span>`).join('')
+      + (k > 6 ? `<b class="pk">\u00d7${k}</b>` : '') + '</span>';
+  }).join('') + '</div>' : '<span>BET</span>';
   sp.querySelector('.amt').textContent = v ? fmt(v) : '';
 }
 
@@ -109,8 +122,13 @@ function updateSpot() {
 function layout() {
   const app = $('app'), W = app.clientWidth - 20, H = app.clientHeight;
   const big = innerWidth >= 900 && innerHeight >= 700;   // desktop: a wider table and bigger cards
-  const cw = Math.round(Math.max(40, Math.min(W * 0.22, H * (big ? 0.108 : innerHeight <= 700 ? 0.095 : 0.1), 130)));
+  let cw = Math.round(Math.max(40, Math.min(W * 0.22, H * (big ? 0.108 : innerHeight <= 700 ? 0.095 : 0.1), 130)));
   document.documentElement.style.setProperty('--cw', cw + 'px');
+  // still taller than the screen (the dealer's face takes room): smaller cards, until it fits
+  for (let k = 0; k < 4 && app.scrollHeight > app.clientHeight + 0.5 && cw > 40; k++) {
+    cw = Math.max(40, Math.floor(cw - (app.scrollHeight - app.clientHeight) / 2.6 - 1));
+    document.documentElement.style.setProperty('--cw', cw + 'px');
+  }
   const D = $('dCards'), k = D.children.length;
   D.style.setProperty('--k', Math.max(k, 1));
   D.style.setProperty('--step', (k > 1 ? Math.min(cw * 0.62, (W - 20 - cw) / (k - 1)) : 0) + 'px');
@@ -159,7 +177,38 @@ function refreshInfo(final) {
 
 // Bring the table in line with S.round. With anim, new cards are dealt one after another;
 // returns how long that takes in ms.
+// ---------- the dealer's face ----------
+// the poker robots' face, drawn bigger; its mood follows the round: watching, drawing, winning, paying out
+const DFACE = `<svg viewBox="0 0 44 38">
+  <line class="f ant" x1="22" y1="4.5" x2="22" y2="1.6" style="stroke-width:1.6"/><circle class="fill ant" cx="22" cy="1.6" r="1.7"/>
+  <rect class="body" x="1" y="4.5" width="42" height="33" rx="8" fill="#241c30" stroke="#00000080"/>
+  <rect class="scr" x="5" y="8" width="34" height="21" rx="5"/><rect class="glow" x="5" y="8" width="34" height="21" rx="5"/>
+  <path class="bow" d="M16.5 31.2l5.5 2.3 5.5-2.3v4.6l-5.5-2.3-5.5 2.3z"/>
+  <g class="m m-idle"><g class="eyes"><circle class="fill" cx="15" cy="16.5" r="2.5"/><circle class="fill" cx="29" cy="16.5" r="2.5"/></g><path class="f" d="M17 23.2Q22 26 27 23.2"/></g>
+  <g class="m m-think"><g class="look"><circle class="fill" cx="15" cy="16" r="2.3"/><circle class="fill" cx="29" cy="16" r="2.3"/></g><path class="f" d="M18 24H26"/></g>
+  <g class="m m-happy"><path class="f" d="M12.3 17.5Q15 13.8 17.7 17.5M26.3 17.5Q29 13.8 31.7 17.5"/><path class="f fill" d="M15.5 21.5Q22 29 28.5 21.5Z"/></g>
+  <g class="m m-sad"><path class="f" d="M12.5 15.2L17.5 17.4M31.5 15.2L26.5 17.4"/><path class="f" d="M17 26Q22 22 27 26"/></g>
+  <g class="m m-meh"><path class="f" d="M12.5 17H17.5M26.5 17H31.5"/><path class="f" d="M18.5 24.5H25.5"/></g>
+  <g class="m m-shock"><circle class="f" cx="15" cy="16.3" r="3.1"/><circle class="f" cx="29" cy="16.3" r="3.1"/><ellipse class="f" cx="22" cy="24.4" rx="2.2" ry="2.6"/></g>
+  <g class="m m-bold"><path class="f" d="M12 13.6L17.6 15.2M32 13.6L26.4 15.2"/><g class="eyes"><rect class="fill" x="12.6" y="16.3" width="5" height="2.6" rx="1.2"/><rect class="fill" x="26.4" y="16.3" width="5" height="2.6" rx="1.2"/></g><path class="f" d="M17.5 23.5Q22 26.5 26.5 23"/></g>
+</svg>`;
+function dealerMood() {
+  const st = S.round;
+  if (!st) return 'idle';
+  if (st.phase === 'insurance' || st.phase === 'player') return 'idle';
+  if (st.phase === 'dealer' || (revealing && st.phase === 'done')) return 'think';
+  if (st.dealerBlackjack) return 'bold';
+  if (st.hands.some(h => E.isBlackjack(h.cards)) && st.net > 0) return 'shock';
+  return st.net > 0.004 ? 'sad' : st.net < -0.004 ? 'happy' : 'meh';
+}
+function renderDealer() {
+  const d = $('dav'); if (!d) return;
+  if (!d.firstChild) d.innerHTML = DFACE;
+  const m = dealerMood();
+  if (d.dataset.mood !== m) d.dataset.mood = m;
+}
 function renderTable(anim) {
+  renderDealer();
   const st = S.round, sp = anim && !RM.matches && !fast;
   const D = $('dCards'), H = $('hands');
   if (!st) {
@@ -262,6 +311,7 @@ function fitVal(b) {
   while (b.scrollWidth > b.clientWidth + .5 && fs > 8 && n++ < 60) { fs -= .5; b.style.fontSize = fs + 'px'; }
 }
 function message() {
+  renderDealer();
   const st = S.round;
   if (note) { const n = note; note = ''; return setMsg(n, 'gold'); }
   if (saveFailed) return setMsg('Can\u2019t save on this device: a reload will lose progress', 'lose');

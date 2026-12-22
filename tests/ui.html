@@ -48,7 +48,7 @@ async function idle(max = 8000) {
   while (W.__bj.busy) { if (Date.now() - t > max) throw new Error('still busy after ' + max + 'ms'); await sleep(30); }
   await sleep(30);
   // a background tab can run CSS animations behind the game's timers: wait for those too
-  const anims = W.document.getAnimations ? W.document.getAnimations() : [];
+  const anims = (W.document.getAnimations ? W.document.getAnimations() : []).filter(a => a.effect && a.effect.getComputedTiming().iterations !== Infinity);   // the dealer's blink never ends
   if (anims.length) await Promise.race([Promise.all(anims.map(a => a.finished.catch(() => {}))), sleep(max)]);
 }
 const click = async id => { const b = $(id); ok(!b.disabled, `#${id} is disabled`); ok(!b.closest('.off'), `#${id} is hidden`); b.click(); await idle(); };
@@ -86,9 +86,9 @@ function checkLayout(label) {
   for (const [s, r] of zones) ok(inside(r, table, 12), `${label}: ${s} outside the table`);
   for (let i = 0; i < zones.length; i++) for (let j = i + 1; j < zones.length; j++)
     ok(!overlap(zones[i][1], zones[j][1]), `${label}: ${zones[i][0]} overlaps ${zones[j][0]}`);
-  // one centre line: the NIGHTCAP word, DEALER, the table and the bottom panel
+  // one centre line: the NIGHTCAP word, the dealer's face, the table and the bottom panel
   const mid = r => (r.left + r.right) / 2, axis = mid(table);
-  for (const s of ['.tag>span', '#panel']) {
+  for (const s of ['#dav', '#panel']) {
     const c = mid(rect(W.document.querySelector(s)));
     ok(Math.abs(c - axis) <= 1.5, `${label}: ${s} is ${(c - axis).toFixed(1)}px off the centre line`);
   }
@@ -404,13 +404,13 @@ function checkLayout(label) {
     const WIN = ['TS', '9H', 'TD', '8C'], LOSE = ['TS', '9H', '7D', 'KC'], PUSH = ['TS', '9H', '8D', '9C'];
     const lit = () => W.document.querySelectorAll('#moon .ph.on').length;
     eq(lit(), 0, 'starts dark');
-    ok(/5 rounds in a row/.test(txt('moonTxt')), txt('moonTxt'));
+    ok(/5 rounds in a row/.test($('moon').getAttribute('aria-label')), $('moon').getAttribute('aria-label'));
     const bets = [[5, 5], [25], [5], [100]];
     for (let i = 0; i < bets.length; i++) {
       await dealWith(WIN, bets[i]); await key('s');
       eq(lit(), i + 1, 'after win ' + (i + 1));
     }
-    ok(/4 of 5 in a row \u00b7 full moon pays 25\.00/.test(txt('moonTxt')), 'shows what it will pay: ' + txt('moonTxt'));
+    ok(/4 of 5 in a row \u00b7 full moon pays 25\.00/.test($('moon').getAttribute('aria-label')), 'shows what it will pay: ' + $('moon').getAttribute('aria-label'));
     await dealWith(PUSH, [5]); await key('s');
     eq(lit(), 4, 'a push leaves it');
     await dealWith(WIN, [25]); await key('s');      // fifth win: smallest bet in the streak was 5 -> 25.00
@@ -425,7 +425,7 @@ function checkLayout(label) {
     eq(lit(), 1, 'kept after reload');
     await dealWith(LOSE, [5]); await key('s');
     eq(lit(), 0, 'a loss clears it');
-    ok(/5 rounds in a row/.test(txt('moonTxt')), txt('moonTxt'));
+    ok(/5 rounds in a row/.test($('moon').getAttribute('aria-label')), $('moon').getAttribute('aria-label'));
   });
   await t('big numbers stay whole and fit', async () => {
     await open(355, 640, fresh({ credit: 98765432.1, lastNet: -12345.67 }));
@@ -486,6 +486,83 @@ function checkLayout(label) {
       $('menuClose').click();
     });
   }
+
+  await t('the bet sits as real chips: one stack per value, stacks side by side, the value on each top chip like the picker chip, inside an outline that hugs them', async () => {
+    for (const [w, h] of [[355, 640], [412, 923]]) {
+      await open(w, h);
+      for (const v of [1000, 25, 25, 5, 1]) await chip(v);
+      const ps = [...W.document.querySelectorAll('.ring .pile')], pd = p => p.querySelectorAll('.chip').length + '\u00d7' + p.querySelector('.chip:last-of-type').textContent;
+      eq(ps.map(pd).join(' '), '1\u00d71K 2\u00d725 1\u00d75 1\u00d71', `${w}: the stacks for 1,056`);
+      eq(new Set(ps.map(p => Math.round(rect(p).bottom))).size, 1, `${w}: the stacks stand side by side on one line`);
+      for (let i = 1; i < ps.length; i++) ok(rect(ps[i]).left >= rect(ps[i - 1]).right - .5, `${w}: stacks overlap`);
+      for (const c of W.document.querySelectorAll('.pile .chip:not(:last-of-type)')) eq(c.textContent, '', `${w}: only a stack's top chip is numbered`);
+      const check = () => {
+        const ring = rect(W.document.querySelector('.ring')), amt = rect(W.document.querySelector('.spot .amt'));
+        for (const c of W.document.querySelectorAll('.ring .row .chip')) {
+          const r = rect(c), st = W.getComputedStyle(c), pick = W.document.querySelector(`.chips .${[...c.classList].find(k => /^c\d/.test(k))}`);
+          ok(st.fontFamily.includes('Bungee') && st.color === W.getComputedStyle(pick).color && (st.letterSpacing === 'normal' || st.letterSpacing === '0px'), `${w}: ${c.textContent} is printed like the picker chip`);
+          const range = W.document.createRange(); range.selectNodeContents(c);
+          if (c.textContent) ok(inside(range.getBoundingClientRect(), r), `${w}: the value ${c.textContent} sits inside its chip`);
+          ok(inside(r, ring), `${w}: a chip sticks out of the outline`);
+        }
+        ok(inside(ring, rect($('table'))), `${w}: the outline leaves the table`);
+        ok(!overlap(ring, amt), `${w}: the chips cover the amount`);
+      };
+      check();
+      eq(W.document.querySelector('.spot .amt').textContent, '1,056.00', `${w}: the total under the chips`);
+      await click('clear');
+      for (const [v, k] of [[1000, 4], [500, 1], [100, 4], [25, 3], [5, 4], [1, 4]]) for (let i = 0; i < k; i++) await chip(v);
+      eq([...W.document.querySelectorAll('.ring .pile')].map(pd).join(' '), '4\u00d71K 1\u00d7500 4\u00d7100 3\u00d725 4\u00d75 4\u00d71', `${w}: 4,999 is six stacks`);
+      check();
+    }
+  });
+
+  await t('the dealer stands above the half-moon table: its face in the middle, DEALER at the table’s left edge and its total at the right, both clear above the table; the cards keep their size; it watches, then wins, pays, is shocked by your Blackjack or proud of its own', async () => {
+    const mood = () => $('dav').dataset.mood;
+    for (const [w, h] of [[355, 640], [412, 923]]) {
+      await open(w, h);
+      const f = rect($('dav')), tb = rect($('table')), tag = rect($('dbox'));
+      ok(f.width >= 48 && (f.top + f.bottom) / 2 < tb.top && tag.top < tb.top && Math.abs((tag.left + tag.right) / 2 - (tb.left + tb.right) / 2) <= 1.5 && /dealer/i.test(W.document.querySelector('#dbox .dname').textContent), `${w}: the face stands above the table edge, off the felt: ${JSON.stringify([f.top, f.bottom, tb.top])}`);
+      ok(Math.abs((f.bottom - tb.top) / f.height - .25) <= .02, `${w}: 25% of the dealer's face sits over the table: ${((f.bottom - tb.top) / f.height * 100).toFixed(1)}%`);
+      ok(f.top >= rect(W.document.querySelector('header')).bottom - 0.5, `${w}: the face is clear of the header`);
+      eq(W.document.querySelector('#dealer .vh').textContent, 'Dealer', `${w}: screen readers still hear Dealer`);
+      ok(!overlap(f, rect($('dCards'))), `${w}: the face is clear of the dealer's cards`);
+      ok(parseFloat(W.getComputedStyle(W.document.documentElement).getPropertyValue('--cw')) >= (w === 355 ? 54 : 72), `${w}: the cards keep their size: ${W.getComputedStyle(W.document.documentElement).getPropertyValue('--cw')}`);
+      ok(Math.abs((f.left + f.right) / 2 - (tb.left + tb.right) / 2) <= 1.5, `${w}: the face is centred`);
+      eq(mood(), 'idle', `${w}: watching while you bet`);
+      const r = W.getComputedStyle($('table')).borderBottomLeftRadius;
+      ok(/50%|\d+px \d+px/.test(r) && parseFloat(r.split(' ').pop()) > 0, `${w}: the player's side is one deep curve: ${r}`);
+    }
+    for (const [cards, keys, want, what] of [
+      [['AS', '9H', 'KD', '7C'], [], 'shock', 'your Blackjack'],
+      [['TS', '9H', '7D', 'KC'], ['s'], 'happy', 'the dealer wins'],
+      [['TS', '9H', 'KD', '8C'], ['s'], 'sad', 'the dealer pays'],
+      [['TS', '9H', '7D', '8C'], ['s'], 'meh', 'a push'],
+      [['TS', 'KH', '9D', 'AC'], [], 'bold', 'the dealer\u2019s Blackjack']]) {
+      await open(412, 923);
+      await dealWith(cards);
+      { const pl = rect($('dbox')), fa = rect($('dav')), b = rect($('dTot')), nm = rect(W.document.querySelector('#dbox .dname'));
+        const tb2 = rect($('table'));
+        const rg = W.document.createRange(); rg.selectNodeContents(W.document.querySelector('#dbox .dname')); const nt = rg.getBoundingClientRect();
+        ok(nt.right <= fa.left && b.left >= fa.right && Math.abs((nt.left - tb2.left) - (tb2.right - b.right)) <= 1.5 && nt.left - tb2.left <= 30 && Math.abs((fa.left + fa.right) / 2 - (tb2.left + tb2.right) / 2) <= 1.5, 'DEALER at the left edge, the total at the right edge, the same distance in; the face in the middle: ' + JSON.stringify([nt.left - tb2.left, tb2.right - b.right]));
+        ok(nt.bottom <= tb2.top && b.bottom <= tb2.top, 'the labels sit clear above the table');
+        ok(!overlap(pl, rect($('dCards'))), 'the plate is clear of the dealer cards'); }
+      for (const k of keys) await key(k);
+      eq(mood(), want, what);
+      ok($('dav').querySelector(`.m-${want}`).getBoundingClientRect().width > 0, `${what}: that face is drawn`);
+    }
+  });
+
+  await t('the active hand\u2019s gold border: left gap = right, top = bottom, and the sides at most 2px wider (when the total and bet are wider than the cards)', async () => {
+    for (const [w, h] of [[355, 640], [412, 923]]) {
+      await open(w, h);
+      await dealWith(['TS', '9H', '6D', '8C']);
+      const hd = W.document.querySelector('.hand.active'); ok(hd, `${w}: a hand is active`);
+      const b = rect(hd), cs = [...hd.querySelectorAll('.cards .slot')].map(rect), info = rect(hd.querySelector('.hinfo'));
+      const gaps = [Math.min(...cs.map(r => r.left)) - b.left, b.right - Math.max(...cs.map(r => r.right)), Math.min(...cs.map(r => r.top)) - b.top, b.bottom - info.bottom];
+      ok(Math.abs(gaps[0] - gaps[1]) <= 1 && Math.abs(gaps[2] - gaps[3]) <= 1 && gaps[0] - gaps[2] >= -1 && gaps[0] - gaps[2] <= 2, `${w}: left, right, top and bottom gaps differ: ${gaps.map(g => g.toFixed(1)).join(' / ')}`);
+    }
+  });
 
   restore();
   const pass = results.filter(Boolean).length;
