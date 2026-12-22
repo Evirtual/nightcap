@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Nightcap 21</title>
-<script>try{const o=JSON.parse(localStorage.getItem('nightcap21')||'{}'),d=document.documentElement;if(['midnight','emerald','ruby','graphite'].includes(o.theme))d.dataset.theme=o.theme;if(['lattice','stripes','dots','moon'].includes(o.back))d.dataset.back=o.back}catch{}</script>
+<script>try{const o=JSON.parse(localStorage.getItem('nightcap21')||'{}'),d=document.documentElement;if(['midnight','emerald','ruby','graphite'].includes(o.theme))d.dataset.theme=o.theme;if(['lattice','stripes','dots','moon'].includes(o.back))d.dataset.back=o.back;if(['purple','green','blue','red','grey'].includes(o.card))d.dataset.card=o.card}catch{}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
@@ -104,6 +104,14 @@
       <button class="theme backopt" data-back="stripes" aria-pressed="false"><i class="mini"></i>Stripes</button>
       <button class="theme backopt" data-back="dots" aria-pressed="false"><i class="mini"></i>Dots</button>
       <button class="theme backopt" data-back="moon" aria-pressed="false"><i class="mini"></i>Moon</button>
+    </div>
+    <h3>Card colour</h3>
+    <div class="themes five" role="group" aria-label="Card colour">
+      <button class="theme cardopt" data-card="purple" aria-pressed="false"><i class="mini"></i>Purple</button>
+      <button class="theme cardopt" data-card="green" aria-pressed="false"><i class="mini"></i>Green</button>
+      <button class="theme cardopt" data-card="blue" aria-pressed="true"><i class="mini"></i>Blue</button>
+      <button class="theme cardopt" data-card="red" aria-pressed="false"><i class="mini"></i>Red</button>
+      <button class="theme cardopt" data-card="grey" aria-pressed="false"><i class="mini"></i>Grey</button>
     </div>
     <h3>Credit</h3>
     <p id="credNote"></p>

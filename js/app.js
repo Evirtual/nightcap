@@ -31,7 +31,7 @@ function load() {
 }
 function save() {
   try {
-    const o = { v: 1, credit: S.credit, stake: S.stake, lastBet: S.lastBet, lastNet: S.lastNet, mute: S.mute, theme: S.theme, back: S.back, moon: S.moon, shoe: S.shoe,
+    const o = { v: 1, credit: S.credit, stake: S.stake, lastBet: S.lastBet, lastNet: S.lastNet, mute: S.mute, theme: S.theme, back: S.back, card: S.card, moon: S.moon, shoe: S.shoe,
       round: S.round ? { ...S.round, shoe: undefined } : null };
     localStorage.setItem(KEY, JSON.stringify(o));
     saveFailed = false;
@@ -481,12 +481,17 @@ $('insYes').onclick = () => insure(true);
 $('insNo').onclick = () => insure(false);
 $('reset').onclick = resetCredit;
 const THEMES = ['midnight', 'emerald', 'ruby', 'graphite'], BACKS = ['lattice', 'stripes', 'dots', 'moon'];
+// the colour of the card backs, chosen apart from the table theme
+const CARDS = ['purple', 'green', 'blue', 'red', 'grey'], CARD_OF = { velvet: 'purple', emerald: 'green', midnight: 'blue', ruby: 'red', graphite: 'grey' };
 function applyTheme() {
   if (!THEMES.includes(S.theme)) S.theme = 'midnight';
   document.documentElement.dataset.theme = S.theme;
   document.querySelectorAll('.theme[data-theme]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === S.theme)));
   if (!BACKS.includes(S.back)) S.back = 'lattice';
   document.documentElement.dataset.back = S.back;
+  if (!CARDS.includes(S.card)) S.card = CARD_OF[S.theme] || 'blue';   // before there was a choice the cards took the table's colour
+  document.documentElement.dataset.card = S.card;
+  document.querySelectorAll('.cardopt').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.card === S.card)));
   document.querySelectorAll('.backopt').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.back === S.back)));
   const meta = document.querySelector('meta[name=theme-color]');
   if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--glow').trim(); // top of the page, so the status bar meets it without a seam;
@@ -503,6 +508,7 @@ $('menuClose').onclick = () => $('menu').close();
 $('menu').addEventListener('click', e => { if (e.target === $('menu')) $('menu').close(); });
 document.querySelectorAll('.theme[data-theme]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
 document.querySelectorAll('.backopt').forEach(b => b.addEventListener('click', () => setBack(b.dataset.back)));
+document.querySelectorAll('.cardopt').forEach(b => b.addEventListener('click', () => { if (!CARDS.includes(b.dataset.card)) return; S.card = b.dataset.card; save(); applyTheme(); }));
 // a mouse click shouldn't leave focus on a button, so Space keeps meaning "deal"
 document.addEventListener('pointerup', e => { const b = e.target.closest('button'); if (b && e.pointerType !== '') setTimeout(() => b.blur(), 0); });
 addEventListener('keydown', e => {

@@ -213,3 +213,10 @@ dialog::backdrop{background:#000a}
   #msg{font-size:18px}
 }
 .ver{margin-top:14px;font-size:12px;opacity:.65}
+/* card colour: its own choice, on top of whatever the table theme says */
+[data-card=purple]{--back:#4a1a66}[data-card=green]{--back:#0f4a31}[data-card=blue]{--back:#0d2852}[data-card=red]{--back:#6b1429}[data-card=grey]{--back:#2c313a}
+.themes.five{grid-template-columns:repeat(5,1fr);gap:6px}
+/* label and amount: each line trimmed to its letters (top of the capitals to the baseline), so the three gaps, edge to label, label to amount and amount to edge, are the same size as seen */
+@supports (text-box:trim-both cap alphabetic){#panel div{padding:10px 8px 11px}#panel small{text-box:trim-both cap alphabetic;margin-bottom:10.5px}#panel b{text-box:trim-both cap alphabetic;overflow-x:clip;overflow-y:visible}}
+/* in each cell the label sits at the top and the amount at the bottom: an amount shrunk to fit keeps the same baseline and the same gap below */
+@supports (text-box:trim-both cap alphabetic){#panel>div{display:flex;flex-direction:column;justify-content:space-between}}
