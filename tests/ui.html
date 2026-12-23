@@ -608,6 +608,15 @@ function checkLayout(label) {
     }
   });
 
+  await t('sound off shows an X beside the speaker; sound on shows none', async () => {
+    await open(412, 923);
+    for (let i = 0; i < 2; i++) {
+      $('muteBtn').click();
+      const off = $('muteBtn').getAttribute('aria-label') === 'Sound off';
+      eq(!!$('muteX'), off, off ? 'X while off' : 'no X while on');
+    }
+  });
+
   restore();
   const pass = results.filter(Boolean).length;
   const sum = document.getElementById('sum');
