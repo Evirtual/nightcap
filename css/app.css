@@ -17,6 +17,9 @@ button,button *,td,td *,th,th *,h1,h2,h3,label,label *{text-wrap-style:balance}
   --rail:#15171b;--deep:#0f1114;--tint:#e3e7ee;--dim:#c0c5ce;--back:#2c313a;--side:#1d2027;--side2:#2a2e37;--b1:#3a404b;--b2:#262a32}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
+/* it plays like an app: no pinch or double-tap zoom, and a double click or long press selects no words and opens no copy menu */
+html{touch-action:pan-x pan-y;-webkit-touch-callout:none}
+html,dialog,dialog:modal{-webkit-user-select:none;user-select:none}   /* Chrome makes an open dialog selectable again, so it is named too */
 body{overflow:hidden;color:var(--ink);font:16px/1.35 Rubik,system-ui,sans-serif;
   background:linear-gradient(var(--glow),transparent 72px) fixed,linear-gradient(transparent calc(100% - 40px),var(--nav)) fixed,radial-gradient(120% 70% at 50% 0,var(--glow) 0,var(--bg2) 45%,var(--bg) 100%) fixed,var(--bg)}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;border:0;background:none;padding:0}

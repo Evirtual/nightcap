@@ -621,6 +621,24 @@ function checkLayout(label) {
     }
   });
 
+  await t('no zoom and no text selection: viewport, touch and pinch are locked, and no text on the table or in the Menu can be selected', async () => {
+    await open(412, 923);
+    const vp = W.document.querySelector('meta[name=viewport]').content;
+    ok(/maximum-scale=1(,|$)/.test(vp) && /user-scalable=no/.test(vp), vp);
+    eq(W.getComputedStyle(W.document.documentElement).touchAction, 'pan-x pan-y', 'touch-action');
+    for (const g of ['gesturestart', 'gesturechange']) {
+      const e = new W.Event(g, { bubbles: true, cancelable: true });
+      $('msg').dispatchEvent(e); ok(e.defaultPrevented, g + ' is stopped');
+    }
+    $('menuBtn').click(); await sleep(30);
+    const sel = W.getSelection();
+    for (const x of [W.document.body, W.document.querySelector('.brand'), $('menu'), $('credNote')]) {
+      sel.removeAllRanges(); sel.selectAllChildren(x);
+      eq(sel.toString().trim(), '', (x.id || x.className || x.tagName) + ' gives no selected text');
+    }
+    sel.removeAllRanges(); $('menuClose').click();
+  });
+
   await t('sound off shows an X beside the speaker; sound on shows none', async () => {
     await open(412, 923);
     for (let i = 0; i < 2; i++) {

@@ -553,6 +553,8 @@ function applyTheme() {
 }
 function setTheme(t) { if (!THEMES.includes(t)) return; S.theme = t; save(); applyTheme(); }
 function setBack(p) { if (!BACKS.includes(p)) return; S.back = p; save(); applyTheme(); }
+// iPhone Safari ignores user-scalable=no, so a pinch is stopped here
+for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
 const toggleMute = () => { S.mute = !S.mute; save(); renderMute(); };
 $('muteBtn').onclick = toggleMute;
 $('menuBtn').onclick = () => { renderCreditMenu(); $('menu').showModal(); };
