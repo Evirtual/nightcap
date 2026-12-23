@@ -608,6 +608,19 @@ function checkLayout(label) {
     }
   });
 
+  await t('celebration: the status bar turns black with the overlay and goes back to the theme colour on close', async () => {
+    const bar = () => W.document.querySelector('meta[name=theme-color]').content;
+    for (const theme of ['midnight', 'emerald', 'ruby', 'graphite']) {
+      await open(412, 923, fresh({ theme }));
+      const top = W.getComputedStyle(W.document.documentElement).getPropertyValue('--glow').trim();
+      eq(bar(), top, theme + ' before');
+      W.__bj.celebrate({ title: 'Full moon!', amount: 25, rc: '#ffe39a' }); await sleep(30);
+      eq(bar(), '#000000', theme + ' during');
+      $('cel').click(); ok($('cel').hidden, 'closed');
+      eq(bar(), top, theme + ' after');
+    }
+  });
+
   await t('sound off shows an X beside the speaker; sound on shows none', async () => {
     await open(412, 923);
     for (let i = 0; i < 2; i++) {

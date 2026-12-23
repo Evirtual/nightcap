@@ -537,6 +537,8 @@ $('reset').onclick = resetCredit;
 const THEMES = ['midnight', 'emerald', 'ruby', 'graphite'], BACKS = ['lattice', 'stripes', 'dots', 'moon'];
 // the colour of the card backs, chosen apart from the table theme
 const CARDS = ['purple', 'green', 'blue', 'red', 'grey'], CARD_OF = { velvet: 'purple', emerald: 'green', midnight: 'blue', ruby: 'red', graphite: 'grey' };
+// the phone's status bar: the colour at the top of the page, or black while a celebration covers it, so the two meet without a seam
+function statusBar(c) { document.querySelector('meta[name=theme-color]')?.setAttribute('content', c || getComputedStyle(document.documentElement).getPropertyValue('--glow').trim()); }
 function applyTheme() {
   if (!THEMES.includes(S.theme)) S.theme = 'midnight';
   document.documentElement.dataset.theme = S.theme;
@@ -547,8 +549,7 @@ function applyTheme() {
   document.documentElement.dataset.card = S.card;
   document.querySelectorAll('.cardopt').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.card === S.card)));
   document.querySelectorAll('.backopt').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.back === S.back)));
-  const meta = document.querySelector('meta[name=theme-color]');
-  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--glow').trim(); // top of the page, so the status bar meets it without a seam;
+  statusBar();
 }
 function setTheme(t) { if (!THEMES.includes(t)) return; S.theme = t; save(); applyTheme(); }
 function setBack(p) { if (!BACKS.includes(p)) return; S.back = p; save(); applyTheme(); }
@@ -598,7 +599,7 @@ function celebrate(o) {
   q('#celSub').replaceChildren(...(o.sub || []).map(t => Object.assign(document.createElement('span'), { textContent: t })));
   const final = o.amount != null ? '+' + fmt(o.amount) : o.text || '';
   cel.dataset.quiet = o.quiet ? '1' : '';
-  cel.hidden = false; cel.classList.remove('in', 'pulse'); void cel.offsetWidth; if (!CEL_FAST()) cel.classList.add('in');   // tests see it settled
+  cel.hidden = false; statusBar('#000000'); cel.classList.remove('in', 'pulse'); void cel.offsetWidth; if (!CEL_FAST()) cel.classList.add('in');   // tests see it settled
   // the title and the amount keep to one line (smaller if they must); the small lines may wrap, but balanced, so no word is left alone
   celFit(q('#celTitle')); amt.textContent = final; celFit(amt);
   celNoLone(q('#celLine')); q('#celSub').querySelectorAll('span').forEach(celNoLone);
@@ -637,7 +638,7 @@ function celebrate(o) {
     const tap = () => {
       if (counting) { rate = Math.max(rate, (1 - pos) / 600); return; }
       if (!CEL_FAST() && performance.now() - shownAt < 700) return;   // the result stays up a moment before a tap can close it
-      alive = false; cel.hidden = true; cel.onclick = null; removeEventListener('keydown', key, true); done();
+      alive = false; cel.hidden = true; statusBar(); cel.onclick = null; removeEventListener('keydown', key, true); done();
     };
     const key = e => { if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); tap(); } };
     cel.onclick = tap; addEventListener('keydown', key, true);
