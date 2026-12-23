@@ -35,7 +35,7 @@ A hand in progress is saved with the shoe, so a reload carries on instead of los
   insurance, hit, stand, double, split, dealer play, settle) and has no DOM code; the UI script follows it.
 - `index.html` (page), `css/app.css`, `js/engine.js` (rules, no DOM), `js/app.js` (screen and controls).
 - `sw.js`, `precache.json`, `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png`: offline cache and install.
-- `sounds/`: Kenney CC0 clips (licence files included).
+- `sounds/`: Kenney CC0 clips (licence files included). The ordinary win fanfare is generated in `js/app.js` (`winFanfare`).
 - `npm run serve`: local static server (from arcade-kit). `tools/icons.html` draws the icons.
 
 ## Tests

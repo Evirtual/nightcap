@@ -648,6 +648,30 @@ function checkLayout(label) {
     }
   });
 
+  await t('a win and a blackjack each play their own sound; a push, a loss and sound off play neither', async () => {
+    const round = async (cards, mute = false) => {
+      await open(412, 923, fresh({ mute }));
+      const heard = [], start = W.AudioBufferSourceNode.prototype.start;
+      W.AudioBufferSourceNode.prototype.start = function (...a) {
+        const k = Object.keys(W.__bj.sounds).find(k => W.__bj.sounds[k] === this.buffer);
+        if (k === 'win' || k === 'bj') heard.push(k);
+        return start.apply(this, a);
+      };
+      W.dispatchEvent(new W.Event('pointerdown'));   // the first touch loads the sounds
+      for (let i = 0; i < 100 && !(W.__bj.sounds.win && W.__bj.sounds.bj); i++) await sleep(50);
+      ok(W.__bj.sounds.win && W.__bj.sounds.bj, 'both sounds loaded');
+      await dealWith(cards);
+      if (W.__bj.S.round.phase !== 'done') await click('std');
+      ok(W.__bj.S.round.phase === 'done', 'round finished');
+      return heard.join();
+    };
+    eq(await round(['KH', '9C', 'QS', '8D']), 'win', '20 against 17');
+    eq(await round(['AS', '9H', 'KD', '7C']), 'bj', 'blackjack');
+    eq(await round(['TS', '9H', '7D', '8C']), '', 'push');
+    eq(await round(['TS', '9H', '6D', '8C']), '', 'loss');
+    eq(await round(['KH', '9C', 'QS', '8D'], true), '', 'win with sound off');
+  });
+
   restore();
   const pass = results.filter(Boolean).length;
   const sum = document.getElementById('sum');
