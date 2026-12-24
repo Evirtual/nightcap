@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.evirtual.nightcap21",
+  "appName": "Nightcap 21",
+  "webDir": "www",
+  "backgroundColor": "#12305e",
+  "plugins": { "SystemBars": { "insetsHandling": "disable", "style": "DARK" } }
+}

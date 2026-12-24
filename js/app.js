@@ -60,6 +60,9 @@ function winChime(ac) {
   for (let i = 0; i < x.length; i++) x[i] /= peak;
   return buf;
 }
+// quiet as soon as the game is out of sight: another tab, another app, the screen off
+document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume(); });
+
 function audioInit() {
   if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
   try {
@@ -723,7 +726,8 @@ if (TEST) window.__bj = {
     save();
   }
 };
-try { if ('serviceWorker' in navigator && !TEST && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
+try { if ('serviceWorker' in navigator && !TEST && !window.Capacitor &&   // the Android app has every file inside already
+    (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
 })();
 
 showVersion(document.getElementById('ver'));

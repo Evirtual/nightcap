@@ -1,0 +1,19 @@
+{
+  "name": "nightcap-21-app",
+  "private": true,
+  "description": "Nightcap 21 as an Android app: the same game files, packed inside with Capacitor.",
+  "scripts": {
+    "www": "node build-www.mjs",
+    "sync": "node build-www.mjs && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.2",
+    "@capacitor/app": "8.1.3",
+    "@capacitor/core": "8.7.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.2",
+    "@fontsource-variable/rubik": "5.3.1",
+    "@fontsource/bungee": "5.3.1"
+  }
+}

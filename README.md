@@ -34,6 +34,7 @@ A hand in progress is saved with the shoe, so a reload carries on instead of los
 - `js/engine.js`: the engine (shoe, hand values, deal, peek,
   insurance, hit, stand, double, split, dealer play, settle) and has no DOM code; the UI script follows it.
 - `index.html` (page), `css/app.css`, `js/engine.js` (rules, no DOM), `js/app.js` (screen and controls).
+- `app/`: an Android app made from these same files, for local test builds only (see `app/README.md`)
 - `sw.js`, `precache.json`, `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png`: offline cache and install.
 - `sounds/`: Kenney CC0 clips (licence files included). The ordinary win chime is generated in `js/app.js` (`winChime`).
 - `css/fit.css`: narrow, short, sideways and very big screens; `tests/layout-audit.js` measures every screen of the game at 27 window sizes (`tests/ui.html?only=screen` runs just those).
