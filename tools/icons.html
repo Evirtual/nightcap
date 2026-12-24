@@ -45,18 +45,18 @@ function draw(size, maskable) {
   tile(g, s, maskable, '#1d5a96', '#0d2852', '#050d1b', '#f5c451');
   const k = maskable ? .8 : 1;
   g.save(); g.translate(s / 2, s / 2); g.scale(k, k); g.translate(-s / 2, -s / 2);
-  // moon and two stars, centred on top
+  // a big crescent moon behind the cards, part of the night sky, with a soft glow and two stars
   const m = document.createElement('canvas'); m.width = m.height = s;
-  const mg = m.getContext('2d'); mg.fillStyle = '#f5c451';
-  mg.beginPath(); mg.arc(s * .5, s * .2, s * .085, 0, Math.PI * 2); mg.fill();
-  mg.globalCompositeOperation = 'destination-out'; mg.beginPath(); mg.arc(s * .54, s * .17, s * .072, 0, Math.PI * 2); mg.fill();
-  g.drawImage(m, 0, 0);
+  const mg = m.getContext('2d'), mx = s * .5, my = s * .42, mr = s * .32;
+  const mf = mg.createRadialGradient(mx - mr * .3, my - mr * .3, 0, mx, my, mr); mf.addColorStop(0, '#ffe7a3'); mf.addColorStop(1, '#e9b54a');
+  mg.fillStyle = mf; mg.beginPath(); mg.arc(mx, my, mr, 0, Math.PI * 2); mg.fill();
+  mg.globalCompositeOperation = 'destination-out'; mg.beginPath(); mg.arc(mx + mr * .45, my + mr * .38, mr * .8, 0, Math.PI * 2); mg.fill();
+  g.save(); g.shadowColor = '#f5c45166'; g.shadowBlur = s * .08; g.globalAlpha = .9; g.drawImage(m, 0, 0); g.restore();
   g.fillStyle = '#fff1b8';
-  for (const [x, y, r] of [[.3, .2, .02], [.7, .2, .02]]) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * s * .32 : r * s; g.lineTo(s * x + Math.sin(a) * q, s * y - Math.cos(a) * q); } g.fill(); }
+  for (const [x, y, r] of [[.8, .2, .022], [.86, .4, .015], [.16, .62, .014]]) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * s * .32 : r * s; g.lineTo(s * x + Math.sin(a) * q, s * y - Math.cos(a) * q); } g.fill(); }
   // the two cards, mirrored
-  g.save(); g.translate(s * .4, s * .54); g.rotate(-.2); face(g, s * .32, 'A', '\u2660', false); g.restore();
-  g.save(); g.translate(s * .6, s * .54); g.rotate(.2); face(g, s * .32, 'K', '\u2665', true); g.restore();
-  chip(g, s * .5, s * .8, s * .1, '#c8283c', '#7a1022', '', '#fff6e0');
+  g.save(); g.translate(s * .4, s * .58); g.rotate(-.2); face(g, s * .32, 'A', '\u2660', false); g.restore();
+  g.save(); g.translate(s * .6, s * .58); g.rotate(.2); face(g, s * .32, 'K', '\u2665', true); g.restore();
   g.restore();
   return c;
 }
