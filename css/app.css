@@ -175,7 +175,8 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 
 /* rules sheet */
 dialog{max-width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:2px solid var(--gold);border-radius:16px;background:var(--rail);color:var(--ink)}
-dialog::backdrop{background:#000a}
+/* dims the page, but still ends in the navigation bar's colour (the literal is for browsers whose backdrop can't read --nav) */
+dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--nav,#050d1b)),#000a}
 .sheet{padding:18px 20px 20px;overflow:auto;max-height:calc(100dvh - 28px)}
 .sheet h2{margin:0 0 10px;font:400 22px Bungee,sans-serif;color:var(--gold)}
 .sheet h3{margin:16px 0 6px;font:700 13px Rubik;letter-spacing:.14em;text-transform:uppercase;color:var(--tint)}
@@ -391,10 +392,14 @@ dialog::backdrop{background:#000a}
 #cel{position:fixed;inset:0;z-index:80;display:grid;place-items:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
   background:radial-gradient(60% 50% at 50% 45%,#2a0a1ce6,#000000f2)}
 #cel[hidden]{display:none}
+/* rays and coins fade out at both ends: into black under the status bar, into the navigation bar's fixed colour at the bottom */
+#cel::before,#cel::after{content:"";position:absolute;left:0;right:0;z-index:1;pointer-events:none}
+#cel::before{top:0;height:min(90px,14vh);background:linear-gradient(#000,transparent)}
+#cel::after{bottom:0;height:min(170px,26vh);background:linear-gradient(transparent,var(--nav))}
 #cel canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #cel .rays{position:absolute;left:50%;top:45%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;pointer-events:none;opacity:.35;
   background:repeating-conic-gradient(from 0deg,var(--rc) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 10%,transparent 70%);mask:radial-gradient(closest-side,#000 10%,transparent 70%)}
-#cel .box{position:relative;z-index:1;width:min(100%,560px);padding:28px 18px;text-align:center;transform:translateY(-3vh);background:radial-gradient(closest-side,#000000c0,#00000080 60%,transparent)}
+#cel .box{position:relative;z-index:2;width:min(100%,560px);padding:28px 18px;text-align:center;transform:translateY(-3vh);background:radial-gradient(closest-side,#000000c0,#00000080 60%,transparent)}
 #cel .art{width:clamp(84px,14dvh,130px);height:clamp(84px,14dvh,130px);margin:0 auto 6px}
 #cel .art:empty{display:none}
 #cel .art svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--rc) 60%,transparent))}

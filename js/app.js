@@ -566,8 +566,16 @@ $('reset').onclick = resetCredit;
 const THEMES = ['midnight', 'emerald', 'ruby', 'graphite'], BACKS = ['lattice', 'stripes', 'dots', 'moon'];
 // the colour of the card backs, chosen apart from the table theme
 const CARDS = ['purple', 'green', 'blue', 'red', 'grey'], CARD_OF = { velvet: 'purple', emerald: 'green', midnight: 'blue', ruby: 'red', graphite: 'grey' };
-// the phone's status bar: the colour at the top of the page, or black while a celebration covers it, so the two meet without a seam
-function statusBar(c) { document.querySelector('meta[name=theme-color]')?.setAttribute('content', c || getComputedStyle(document.documentElement).getPropertyValue('--glow').trim()); }
+// the phone's status bar: the colour at the top of the page, darker while the Menu dims the page, black while a celebration covers it,
+// so the two meet without a seam
+function statusBar(c) {
+  if (!c && $('cel') && !$('cel').hidden) c = '#000000';   // the Menu's close event can arrive after a celebration has opened
+  if (!c) {
+    c = getComputedStyle(document.documentElement).getPropertyValue('--glow').trim();
+    if ($('menu').open) c = '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) / 3).toString(16).padStart(2, '0')).join('');   // under dialog::backdrop's #000a a third is left
+  }
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', c);
+}
 function applyTheme() {
   if (!THEMES.includes(S.theme)) S.theme = 'midnight';
   document.documentElement.dataset.theme = S.theme;
@@ -586,7 +594,8 @@ function setBack(p) { if (!BACKS.includes(p)) return; S.back = p; save(); applyT
 for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
 const toggleMute = () => { S.mute = !S.mute; save(); renderMute(); };
 $('muteBtn').onclick = toggleMute;
-$('menuBtn').onclick = () => { renderCreditMenu(); $('menu').showModal(); };
+$('menuBtn').onclick = () => { renderCreditMenu(); $('menu').showModal(); statusBar(); };
+$('menu').addEventListener('close', () => statusBar());
 $('credReset').onclick = () => { if (!inRound()) { renderCreditMenu(true); $('credYes').focus(); } };
 $('credNo').onclick = () => renderCreditMenu();
 $('credYes').onclick = () => { if (doReset()) $('menu').close(); else renderCreditMenu(); };

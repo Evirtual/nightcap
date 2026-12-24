@@ -63,9 +63,10 @@ async function dealWith(cards, chips = [5, 5]) {
   await click('deal');
 }
 
-const results = [], ONLY = new URLSearchParams(location.search).get('only');   // ui.html?only=screen runs just the tests whose name has that word
+const results = [], Q = new URLSearchParams(location.search), ONLY = Q.get('only');   // ui.html?only=screen runs just the tests whose name has that word
+const [PART, PARTS] = (Q.get('part') || '1/1').split('/').map(Number); let seq = 0;   // ?part=2/4 runs the second quarter, so four pages can share the work
 async function t(name, fn) {
-  if (ONLY && !name.includes(ONLY)) return;
+  if (ONLY && !name.includes(ONLY) || seq++ % PARTS !== PART - 1) return;
   const row = out.insertRow();
   try { await fn(); if (errors.length) throw new Error('page error: ' + errors.join(' | ')); row.innerHTML = `<td class="pass">pass</td><td>${name}</td><td></td>`; results.push(true); }
   catch (e) { row.innerHTML = `<td class="fail">FAIL</td><td>${name}</td><td>${String(e.message).replace(/</g, '&lt;')}</td>`; results.push(false); console.error(name, e); }
@@ -182,6 +183,7 @@ function checkLayout(label) {
     eq(W.document.querySelector('#dCards .slot.down').dataset.code, '', 'hole card face not in the page');
   });
   await t('push shows 0.00, not a win; bet returned', async () => {
+    await open(412, 923); await dealWith(['TS', '9H', '7D', '8C']);
     await click('std');   // 17 v 17
     eq(txt('vRes'), '0.00', 'result');
     ok(!$('vRes').classList.contains('pos'), 'push must not be coloured as a win');
@@ -621,6 +623,25 @@ function checkLayout(label) {
       $('cel').click(); ok($('cel').hidden, 'closed');
       eq(bar(), top, theme + ' after');
     }
+  });
+
+  await t('the page, the Menu\u2019s dark layer and the celebration all end in the navigation bar\u2019s colour; the status bar follows the top', async () => {
+    const mf = await (await fetch(new URL('../manifest.webmanifest', location.href))).json(), bar = () => W.document.querySelector('meta[name=theme-color]').content;
+    const rgb = '#' === mf.theme_color[0] && 'rgb(' + [1, 3, 5].map(i => parseInt(mf.theme_color.slice(i, i + 2), 16)).join(', ') + ')';
+    for (const theme of ['midnight', 'emerald', 'ruby', 'graphite']) {
+      await open(412, 923, fresh({ theme }));
+      const top = bar(), bg = (el, p) => W.getComputedStyle(el, p).backgroundImage, ends = (s, what) => ok(s.includes(rgb), `${theme}: ${what} ends in ${rgb}: ${s}`);
+      ends(bg(W.document.body), 'the page');
+      $('menuBtn').click(); ends(bg($('menu'), '::backdrop'), 'the dark layer');
+      ok(bar() !== top && /^#[0-9a-f]{6}$/.test(bar()), theme + ': the status bar darkens with the page: ' + bar());
+      $('menuClose').click(); await sleep(40); eq(bar(), top, theme + ': status bar after the Menu');
+      W.__bj.celebrate({ title: 'Full moon!', amount: 25, rc: '#ffe39a' }); await sleep(20);
+      const a = W.getComputedStyle($('cel'), '::after'); ends(a.backgroundImage, 'the celebration');
+      ok(a.bottom === '0px' && parseFloat(a.height) >= 100 && +a.zIndex >= 1 && +W.getComputedStyle($('cel').querySelector('.box')).zIndex > +a.zIndex, theme + ': the fade lies over the rays and under the text');
+      $('cel').click();
+    }
+    $('menuBtn').click(); $('menuClose').click(); W.__bj.celebrate({ title: 'Full moon!', amount: 25, rc: '#ffe39a' }); await sleep(40);
+    eq(bar(), '#000000', 'a celebration right after the Menu keeps the status bar black');
   });
 
   await t('no zoom and no text selection: viewport, touch and pinch are locked, and no text on the table or in the Menu can be selected', async () => {
