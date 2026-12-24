@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Nightcap - icon maker</title>
+<html lang="en"><head><meta charset="utf-8"><title>Nightcap 21 - icon maker</title>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
 <style>body{background:#222;color:#ddd;font:14px system-ui;margin:16px}canvas{margin:6px;vertical-align:top;background:#444}</style>
 </head><body>
@@ -38,7 +38,7 @@ function tile(g, s, maskable, c0, c1, c2, frame) {
   if (!maskable) { g.lineWidth = s * .02; g.strokeStyle = frame; g.beginPath(); g.roundRect(s * .03, s * .03, s * .94, s * .94, s * .18); g.stroke(); }
 }
 
-// Nightcap: a blackjack, ace and king fanned evenly, under a crescent moon, on a 21 chip
+// Nightcap 21: a blackjack, ace and king fanned evenly, under a crescent moon, on a 21 chip
 function draw(size, maskable) {
   const c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d'), s = size;
@@ -56,7 +56,7 @@ function draw(size, maskable) {
   // the two cards, mirrored
   g.save(); g.translate(s * .4, s * .54); g.rotate(-.2); face(g, s * .32, 'A', '\u2660', false); g.restore();
   g.save(); g.translate(s * .6, s * .54); g.rotate(.2); face(g, s * .32, 'K', '\u2665', true); g.restore();
-  chip(g, s * .5, s * .8, s * .1, '#c8283c', '#7a1022', '', '#fff6e0');
+  chip(g, s * .5, s * .8, s * .1, '#c8283c', '#7a1022', '21', '#fff6e0');
   g.restore();
   return c;
 }

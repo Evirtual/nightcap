@@ -1,4 +1,4 @@
-# Nightcap
+# Nightcap 21
 
 Free-play blackjack in one page. Works offline and installs as an app (PWA).
 **Free credits only:** no real money, nothing to buy, nothing to cash out. You start with 5,000 credits, kept on

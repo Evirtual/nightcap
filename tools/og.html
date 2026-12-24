@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Nightcap - sharing picture</title>
+<html lang="en"><head><meta charset="utf-8"><title>Nightcap 21 - sharing picture</title>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/app.css">
 <style>
@@ -26,7 +26,7 @@ html,body{margin:0;width:1200px;height:630px;overflow:hidden}
   <div class="slot k red court"><div class="card"><div class="face"></div></div></div>
   <svg id="c21" viewBox="-50 -50 100 100"></svg>
   <div id="stacks"></div>
-  <div id="name">NIGHTCAP</div>
+  <div id="name">NIGHTCAP<b>21</b></div>
   <div id="line">Free-play blackjack · No real money</div>
 </div>
 <script>
@@ -38,7 +38,7 @@ $('#sky').innerHTML = [[86, 92, 9], [150, 226, 7], [372, 66, 8], [70, 352, 6], [
   .map(([x, y, r]) => `<path class="star" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" stroke="#fff1b8" stroke-width="1.5"/>`).join('');
 // the chip from the app icon
 $('#c21').innerHTML = `<circle r="49" fill="#7a1022"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="-6" y="-49" width="12" height="11" fill="#fff6e0" transform="rotate(${i * 45})"/>`).join('')}
-  <circle r="33" fill="#c8283c"/><circle r="29" fill="none" stroke="#fff6e099" stroke-width="2.4" stroke-dasharray="6 5"/><text y="11" text-anchor="middle" font-family="Bungee" font-size="30" fill="#fff6e0"></text>`;
+  <circle r="33" fill="#c8283c"/><circle r="29" fill="none" stroke="#fff6e099" stroke-width="2.4" stroke-dasharray="6 5"/><text y="11" text-anchor="middle" font-family="Bungee" font-size="30" fill="#fff6e0">21</text>`;
 // chips in stacks, the same heights each side
 const stack = (x, base, n, c, t) => `<span class="st">${Array.from({ length: n }, (_, i) => `<span class="chip c${c}" style="left:${x}px;top:${base - 104 - i * 13}px">${i === n - 1 ? t : ''}</span>`).join('')}</span>`;
 $('#stacks').innerHTML = stack(196, 404, 3, 25, '25') + stack(312, 404, 6, 100, '100') + stack(784, 404, 6, 500, '500') + stack(900, 404, 3, 5, '5');
