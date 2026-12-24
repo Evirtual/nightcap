@@ -43,27 +43,21 @@ load();
 const SND = { card1: 'card-place-1', card2: 'card-place-2', shuffle: 'card-fan-1', chip: 'chips-handle-1', bj: 'jingles_STEEL02' };
 let AC = null, flipflop = 0;
 const BUF = {};
-// An ordinary win: "ta-ta-TAAA", two short notes and a held C major chord with a high bell on top.
-// Made here rather than from a clip, so it shares neither tune nor instrument with the steel-drum run of a blackjack.
-function winFanfare(ac) {
-  const sr = 22050, buf = ac.createBuffer(1, Math.round(sr * 1.5), sr), x = buf.getChannelData(0);
-  const horn = [1, .55, .38, .2, .1], bell = [1, 0, .3];
-  // [start, length, frequency, level, partials]
-  const notes = [[0, .1, 392, .8, horn], [.13, .1, 392, .8, horn],
-    [.26, 1.1, 261.63, .5, horn], [.26, 1.1, 523.25, .6, horn], [.26, 1.1, 659.26, .55, horn], [.26, 1.1, 783.99, .6, horn],
-    [.4, 1, 1046.5, .3, bell], [.52, .95, 1567.98, .22, bell]];
-  for (const [t0, len, f, level, parts] of notes) {
-    const at = Math.round(t0 * sr), n = Math.round(len * sr);
-    for (let i = 0; i < n; i++) {
-      const t = i / sr, env = level * Math.min(1, t / .012) * Math.min(1, (len - t) / .04) * Math.exp(-t * (parts === bell ? 5 : 2.6));
-      let v = 0;
-      for (let h = 0; h < parts.length; h++) if (parts[h]) v += parts[h] * Math.exp(-t * h * 1.5) * Math.sin(2 * Math.PI * f * (h + 1) * t);
-      x[at + i] += env * v;
+// An ordinary win: a soft, high three-note chime (G5, C6, E6), each note ringing into the next.
+// Nearly pure tones with a rounded start and no buzz, because it is heard many times a session.
+// Made here rather than from a clip, so it shares no instrument with the steel-drum run of a blackjack.
+function winChime(ac) {
+  const sr = 22050, len = 1.1, buf = ac.createBuffer(1, Math.round(sr * len), sr), x = buf.getChannelData(0);
+  for (const [t0, f, level] of [[0, 783.99, .8], [.1, 1046.5, .8], [.2, 1318.51, 1]]) {
+    for (let i = Math.round(t0 * sr); i < x.length; i++) {
+      const t = i / sr - t0, w = 2 * Math.PI * f * t;
+      const env = level * Math.sin(Math.PI / 2 * Math.min(1, Math.max(0, t) / .015)) * Math.exp(-5 * t) * Math.min(1, (len - t0 - t) / .1);
+      x[i] += env * (Math.sin(w) + .1 * Math.exp(-6 * t) * Math.sin(2 * w));
     }
   }
   let peak = 0;
   for (const v of x) peak = Math.max(peak, Math.abs(v));
-  for (let i = 0; i < x.length; i++) x[i] *= .85 / peak;
+  for (let i = 0; i < x.length; i++) x[i] /= peak;
   return buf;
 }
 function audioInit() {
@@ -72,7 +66,7 @@ function audioInit() {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     for (const [k, f] of Object.entries(SND))
       fetch('sounds/' + f + '.ogg').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { BUF[k] = d; }).catch(() => {});
-    setTimeout(() => { BUF.win = winFanfare(AC); }, 0);   // after the tap has been handled
+    setTimeout(() => { BUF.win = winChime(AC); }, 0);   // after the tap has been handled
   } catch { AC = null; }
 }
 function play(k, vol = 1) {
@@ -522,7 +516,7 @@ function after(kind) {
         grad: 'linear-gradient(#ffffff,#fff3c4 45%,#ffd24a 80%,#b07a10)', shadow: 'drop-shadow(0 4px 0 #4a3204) drop-shadow(0 0 26px #ffe39aaa)',
         art: MOON_ART, sub: ['bonus added to your credit', `this round ${sfmt(st.net + st.moonBonus)} in all`], sound: () => play('bj', .9) });
       else if (st.hands.some(h => h.result === 'blackjack')) play('bj', .8);
-      else if (st.net > 0.004) { play('win', .75); setTimeout(() => play('chip', .5), 260); }   // chips land with the chord
+      else if (st.net > 0.004) { play('win', .28); setTimeout(() => play('chip', .35), 200); }   // chips land with the last note
     }
   }, t);
 }
