@@ -632,8 +632,10 @@ function checkLayout(label) {
       await open(412, 923, fresh({ theme }));
       const top = bar(), bg = (el, p) => W.getComputedStyle(el, p).backgroundImage, ends = (s, what) => ok(s.includes(rgb), `${theme}: ${what} ends in ${rgb}: ${s}`);
       ends(bg(W.document.body), 'the page');
-      $('menuBtn').click(); ends(bg($('menu'), '::backdrop'), 'the dark layer');
-      ok(bar() !== top && /^#[0-9a-f]{6}$/.test(bar()), theme + ': the status bar darkens with the page: ' + bar());
+      $('menuBtn').click(); ends(bg($('menu'), '::after'), 'the Menu'); ends(bg($('menu'), '::backdrop'), 'the dark layer');
+      eq(bar(), W.getComputedStyle(W.document.documentElement).getPropertyValue('--rail').trim(), theme + ': the status bar takes the Menu\u2019s colour');
+      frame.style.width = '1000px'; await sleep(60); ok(bar() !== top && /^#[0-9a-f]{6}$/.test(bar()) && parseInt(bar().slice(1, 3), 16) <= parseInt(top.slice(1, 3), 16) / 2, theme + ': beside a Menu that does not fill the screen the status bar darkens with the page: ' + bar());
+      frame.style.width = '412px'; await sleep(60);
       $('menuClose').click(); await sleep(40); eq(bar(), top, theme + ': status bar after the Menu');
       W.__bj.celebrate({ title: 'Full moon!', amount: 25, rc: '#ffe39a' }); await sleep(20);
       const a = W.getComputedStyle($('cel'), '::after'); ends(a.backgroundImage, 'the celebration');
@@ -642,6 +644,29 @@ function checkLayout(label) {
     }
     $('menuBtn').click(); $('menuClose').click(); W.__bj.celebrate({ title: 'Full moon!', amount: 25, rc: '#ffe39a' }); await sleep(40);
     eq(bar(), '#000000', 'a celebration right after the Menu keeps the status bar black');
+  });
+
+  await t('the Menu fills an upright phone and closes with its X, also after scrolling, and with Escape; wider and sideways it stays a panel', async () => {
+    // scrolled to the end, the title row still holds the X, so no text runs under it
+    const bar = (s, at) => {
+      s.scrollTop = 1e6; ok(s.scrollTop > 0, at + 'the Menu scrolls');
+      const h = rect($('menuTitle')), x = rect($('menuClose')), b = rect(s);
+      ok(Math.abs(h.top - b.top) < 1 && h.left <= b.left + .5 && h.right >= b.left + s.clientWidth - .5 && inside(x, h), at + 'the X stays inside the title row at the top: ' + JSON.stringify([x, h]));
+    };
+    for (const [w, h, full] of [[280, 653, 1], [412, 883, 1], [600, 960, 1], [768, 1024, 0], [568, 320, 0], [844, 390, 0], [1280, 800, 0]]) {
+      await open(w, h);
+      $('menuBtn').click(); await sleep(20);
+      const m = $('menu'), r = rect(m), s = m.querySelector('.sheet'), st = W.getComputedStyle(m), at = `${w}x${h}: `;
+      if (!full) { ok(r.left >= 8 && r.right <= w - 8 && r.top >= 8 && r.bottom <= h - 8, at + 'still a panel'); if (h <= 720) bar(s, at); m.close(); continue; }
+      ok(Math.abs(r.left) < .6 && Math.abs(r.top) < .6 && Math.abs(r.width - w) < .6 && Math.abs(r.height - h) < .6, at + 'covers the screen: ' + JSON.stringify(r));
+      ok(st.borderTopWidth === '0px' && st.borderLeftWidth === '0px' && st.borderTopLeftRadius === '0px', at + 'no border, no round corners');
+      bar(s, at);
+      const ver = rect($('ver')); ok(ver.bottom <= h - 40, at + 'the last line clears the fade');
+      const x = rect($('menuClose')), hit = W.document.elementFromPoint((x.left + x.right) / 2, (x.top + x.bottom) / 2);
+      ok(x.top >= 0 && x.bottom < 90 && x.width >= 40 && $('menuClose').contains(hit), at + 'the X stays in reach');
+      hit.click(); ok(!m.open, at + 'the X closes it');
+      $('menuBtn').click(); ok(m.open, 'open again'); m.dispatchEvent(new W.Event('cancel', { cancelable: true })) && m.close(); ok(!m.open, at + 'Escape or back closes it');
+    }
   });
 
   await t('no zoom and no text selection: viewport, touch and pinch are locked, and no text on the table or in the Menu can be selected', async () => {

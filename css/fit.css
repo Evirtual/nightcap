@@ -9,6 +9,21 @@
 /* the full moon title is wider than the old box on a wide screen, which pushed it off centre */
 #cel .box{width:min(100%,760px)}
 
+/* an upright phone: the Menu fills the screen, no strip of the game around it (the same condition is FULL in js/app.js).
+   There is no outside left to tap, so the title row with its X stays at the top while the rest scrolls under it */
+@media (max-width:600px) and (orientation:portrait){
+  #menu{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;overflow:hidden}
+  #menu .sheet{height:100%;max-height:none;overscroll-behavior:contain;
+    padding:0 max(20px,env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+  #menu::after{content:"";position:absolute;left:0;right:0;bottom:0;height:44px;pointer-events:none;background:linear-gradient(transparent,var(--nav))}
+}
+
+@media (max-width:600px) and (orientation:portrait),(orientation:landscape) and (max-height:720px){
+  #menu .sheet{padding-top:0}
+  #menuTitle{--st:env(safe-area-inset-top,0px);position:sticky;top:0;z-index:1;margin:0 -20px;padding:calc(16px + var(--st)) 20px 12px;background:var(--rail);box-shadow:0 6px 8px -2px var(--rail)}
+  #menu .close{position:sticky;top:calc(10px + env(safe-area-inset-top,0px));z-index:2;margin:calc(10px + env(safe-area-inset-top,0px)) -8px 0 0}
+}
+
 /* narrow: the outside of a folding phone */
 @media (max-width:330px){
   #msg{padding:0 6px}
@@ -56,8 +71,6 @@
   #arc{height:clamp(28px,8.8dvh,66px)}#msg{height:clamp(24px,6.4dvh,34px)}#moon{margin-top:4px}.ph{--s:clamp(11px,2.6dvh,17px)}
   .hand{padding:5px 6px;gap:4px}#player{min-height:calc(var(--cw)*1.4 + 38px)}
   #insCtl .grid2{grid-template-columns:3fr 5fr}   /* Yes also carries the price */
-  /* the menu: its close button stays in reach while you scroll */
-  .sheet .close{position:sticky;top:-10px;z-index:1;background:var(--rail)}
   /* the full moon */
   #cel .box{padding:6px 18px;transform:none}#cel .art{width:min(84px,20dvh);height:min(84px,20dvh);margin-bottom:2px}
   #celTitle{font-size:min(11vw,17dvh,72px)}#celLine{margin-top:1.5dvh;font-size:clamp(13px,4dvh,18px)}#celAmt{margin-top:1.5dvh;font-size:min(11vw,15dvh,72px)}

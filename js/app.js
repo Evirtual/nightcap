@@ -137,6 +137,7 @@ function updateSpot() {
 }
 
 // card size: one number from the screen, so phone and desktop both fill without scrolling
+const FULL = matchMedia('(max-width:600px) and (orientation:portrait)');   // an upright phone: the Menu fills the screen (css/fit.css)
 const SIDE = matchMedia('(orientation:landscape) and (max-height:720px)');   // table on the right, buttons on the left (css/fit.css)
 function layout() {
   const app = $('app'), side = SIDE.matches, W = side ? $('table').clientWidth : app.clientWidth - 20, H = app.clientHeight;
@@ -571,8 +572,9 @@ const CARDS = ['purple', 'green', 'blue', 'red', 'grey'], CARD_OF = { velvet: 'p
 function statusBar(c) {
   if (!c && $('cel') && !$('cel').hidden) c = '#000000';   // the Menu's close event can arrive after a celebration has opened
   if (!c) {
-    c = getComputedStyle(document.documentElement).getPropertyValue('--glow').trim();
-    if ($('menu').open) c = '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) / 3).toString(16).padStart(2, '0')).join('');   // under dialog::backdrop's #000a a third is left
+    const v = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim(), menu = $('menu').open;
+    c = v(menu && FULL.matches ? '--rail' : '--glow');   // a Menu that fills the screen: its own colour is at the top
+    if (menu && !FULL.matches) c = '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) / 3).toString(16).padStart(2, '0')).join('');   // under dialog::backdrop's #000a a third is left
   }
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', c);
 }
@@ -596,6 +598,7 @@ const toggleMute = () => { S.mute = !S.mute; save(); renderMute(); };
 $('muteBtn').onclick = toggleMute;
 $('menuBtn').onclick = () => { renderCreditMenu(); $('menu').showModal(); statusBar(); };
 $('menu').addEventListener('close', () => statusBar());
+FULL.addEventListener('change', () => statusBar());   // turned over while the Menu is open
 $('credReset').onclick = () => { if (!inRound()) { renderCreditMenu(true); $('credYes').focus(); } };
 $('credNo').onclick = () => renderCreditMenu();
 $('credYes').onclick = () => { if (doReset()) $('menu').close(); else renderCreditMenu(); };
