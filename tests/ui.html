@@ -687,6 +687,16 @@ function checkLayout(label) {
     ok(!bad.length, bad.length + ' faults: ' + bad.join(' | '));
   });
 
+  await t('a shared link has a title, a text and a 1200\u00d7630 picture', async () => {
+    await open(412, 923);
+    const m = n => { const e = W.document.querySelector(`meta[property="${n}"],meta[name="${n}"]`); ok(e && e.content, n + ' is missing'); return e.content; };
+    for (const n of ['description', 'og:type', 'og:title', 'og:description', 'og:url', 'og:image:alt']) m(n);
+    eq(m('twitter:card'), 'summary_large_image', 'card'); ok(m('og:image').startsWith(m('og:url')), 'the picture has a full address on the game\u2019s own site');
+    const i = new Image(); i.src = '../' + m('og:image').slice(m('og:url').length);
+    await i.decode().catch(() => { throw new Error('the picture does not load'); });
+    eq(i.naturalWidth + 'x' + i.naturalHeight, m('og:image:width') + 'x' + m('og:image:height'), 'picture size'); eq(i.naturalWidth, 1200, 'width'); eq(i.naturalHeight, 630, 'height');
+  });
+
   await t('a win and a blackjack each play their own sound; a push, a loss and sound off play neither', async () => {
     const round = async (cards, mute = false) => {
       await open(412, 923, fresh({ mute }));

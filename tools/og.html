@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Nightcap 21 - sharing picture</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/app.css">
+<style>
+/* the picture a shared link shows, 1200x630, made of the game's own cards, chips, dealer and lettering. tools/og.mjs saves it as og-image.jpg */
+html,body{margin:0;width:1200px;height:630px;overflow:hidden}
+#og{position:relative;width:1200px;height:630px;overflow:hidden;background:radial-gradient(820px 560px at 50% 40%,#2668aa 0,var(--f2) 34%,var(--f4) 68%,var(--bg) 100%)}
+#og>*{position:absolute}
+.star{fill:#fff1b8}
+#dav{left:532px;top:38px;width:136px!important;height:117px;margin:0!important;animation:none}#dav *{animation:none!important}
+.slot{--w:172px;top:154px;left:0}
+.slot.a{left:444px;transform:rotate(-9deg)}.slot.k{left:584px;transform:rotate(9deg)}
+.face{box-shadow:0 8px 22px #0009,0 0 0 1px #0003}
+#c21{left:544px;top:308px;width:112px;height:112px}
+.st{display:block;width:104px}.st .chip{position:absolute;left:0;width:104px;height:104px;display:grid;place-items:center;font:400 29px/1 Bungee,sans-serif;box-shadow:inset 0 0 0 5px #0003,0 2px 0 #0009,0 5px 9px #0006}
+#name{left:0;right:0;top:428px;display:flex;justify-content:center;align-items:center;gap:24px;font:400 118px/1 Bungee,sans-serif;color:var(--ink);text-shadow:0 5px 0 #0008,0 10px 26px #000a}
+#name b{font-weight:400;font-size:96px;line-height:1;padding:9px 20px 5px;border-radius:22px;color:#2a1a00;background:linear-gradient(var(--gold2),var(--gold));text-shadow:none;box-shadow:0 5px 0 #7a5212,0 12px 24px #0009}
+#line{left:0;right:0;top:556px;text-align:center;font:600 32px/1 Rubik,sans-serif;color:var(--gold2);letter-spacing:.02em}
+</style></head><body>
+<div id="og">
+  <svg width="1200" height="630" viewBox="0 0 1200 630"><g id="sky"></g>
+    <path fill="#f5c451" d="M232 74A52 52 0 1 0 284 142A44 44 0 0 1 232 74Z"/></svg>
+  <div id="dav" data-mood="happy"></div>
+  <div class="slot a"><div class="card"><div class="face"></div></div></div>
+  <div class="slot k red court"><div class="card"><div class="face"></div></div></div>
+  <svg id="c21" viewBox="-50 -50 100 100"></svg>
+  <div id="stacks"></div>
+  <div id="name">NIGHTCAP<b>21</b></div>
+  <div id="line">Free-play blackjack · No real money</div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const face = (r, u, big) => `<span class="ix">${r}<i>${u}</i></span><span class="pip">${big}</span><span class="ix b">${r}<i>${u}</i></span>`;
+$('.slot.a .face').innerHTML = face('A', '\u2660', '\u2660'); $('.slot.k .face').innerHTML = face('K', '\u2665', 'K');
+// stars with four points, the same number each side
+$('#sky').innerHTML = [[86, 92, 9], [150, 226, 7], [372, 66, 8], [70, 352, 6], [1114, 92, 9], [1050, 226, 7], [828, 66, 8], [1130, 352, 6], [966, 126, 40], [1022, 172, 13], [908, 166, 10]]
+  .map(([x, y, r]) => `<path class="star" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" stroke="#fff1b8" stroke-width="1.5"/>`).join('');
+// the chip from the app icon
+$('#c21').innerHTML = `<circle r="49" fill="#7a1022"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="-6" y="-49" width="12" height="11" fill="#fff6e0" transform="rotate(${i * 45})"/>`).join('')}
+  <circle r="33" fill="#c8283c"/><circle r="29" fill="none" stroke="#fff6e099" stroke-width="2.4" stroke-dasharray="6 5"/><text y="11" text-anchor="middle" font-family="Bungee" font-size="30" fill="#fff6e0">21</text>`;
+// chips in stacks, the same heights each side
+const stack = (x, base, n, c, t) => `<span class="st">${Array.from({ length: n }, (_, i) => `<span class="chip c${c}" style="left:${x}px;top:${base - 104 - i * 13}px">${i === n - 1 ? t : ''}</span>`).join('')}</span>`;
+$('#stacks').innerHTML = stack(196, 404, 3, 25, '25') + stack(312, 404, 6, 100, '100') + stack(784, 404, 6, 500, '500') + stack(900, 404, 3, 5, '5');
+// the dealer's face as the game draws it
+window.ready = fetch('../js/app.js').then(r => r.text()).then(s => { $('#dav').innerHTML = s.match(/const DFACE = `([\s\S]*?)`;/)[1]; return document.fonts.ready; }).then(() => true);
+</script></body></html>
