@@ -1,6 +1,6 @@
 {
-  "name": "Nightcap 21",
-  "short_name": "Nightcap 21",
+  "name": "Nightcap",
+  "short_name": "Nightcap",
   "description": "Free-play blackjack with a 6-deck shoe. Free credits only, no real money.",
   "start_url": "./index.html",
   "scope": "./",
