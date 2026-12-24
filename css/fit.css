@@ -1,0 +1,69 @@
+/* ---------- screens that are narrow, short, on their side, or very big. Loaded last; app.css draws a normal phone ----------
+   tests/layout-audit.js measures every screen of the game at 27 window sizes */
+
+/* several hands at once: result and amount on two lines, so neighbouring badges never cover each other (js/app.js shrinks a long amount) */
+#hands.multi .badge{text-align:center;padding:4px 5px;line-height:1.05}
+#hands.multi .badge small{display:block;margin-top:3px;font:700 1em/1 Rubik,sans-serif}
+/* the outer bets can lie on the table's gold edge: a dark backing keeps the line out of the numbers */
+#hands.multi .hbet{background:color-mix(in srgb,var(--deep) 88%,transparent);border-radius:5px;width:min(100%,84px);padding:2px 0;margin:-1px 0 -2px}
+/* the full moon title is wider than the old box on a wide screen, which pushed it off centre */
+#cel .box{width:min(100%,760px)}
+
+/* narrow: the outside of a folding phone */
+@media (max-width:330px){
+  #msg{padding:0 6px}
+  #insCtl .grid2{grid-template-columns:2fr 5fr}   /* Yes also carries the price */
+  #hands{gap:4px}#hands.multi .hand{padding:8px 2px}
+  .themes{grid-template-columns:1fr 1fr}
+  .themes.five{grid-template-columns:repeat(6,1fr)}.themes.five .theme{grid-column:span 2}.themes.five .theme:nth-child(4){grid-column:2/span 2}
+}
+
+/* short: a small phone, or one with the browser's own bars around the game */
+@media (max-height:620px){
+  #app{--gap:6px}
+  .ctl{gap:8px}.deal{--d:50px}.act{height:44px}
+  #table{padding:6px 8px 8px}
+  .mid{gap:3px;padding:1px 0}#arc{height:36px}#msg{height:26px}
+  .hand{padding:6px;gap:5px}
+  #player{min-height:calc(var(--cw)*1.4 + 39px)}
+  .spot{gap:3px}
+}
+
+/* on its side, or a low window: the table takes the right, everything else stands to the left of it (the same condition is SIDE in js/app.js) */
+@media (orientation:landscape) and (max-height:720px){
+  :root{--fw:clamp(44px,10dvh,70px)}
+  #app{--gap:clamp(6px,2dvh,14px);--over:calc(var(--fw)*38/44*.75);max-width:1120px;display:grid;column-gap:clamp(10px,2vw,28px);
+    padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom));
+    grid-template:"head table" auto "ctl table" minmax(0,1fr) "panel table" auto/clamp(214px,36vw,370px) minmax(0,1fr)}
+  .top{grid-area:head}
+  #table{grid-area:table;margin-top:calc(var(--over) + 4px);padding:6px 10px clamp(12px,3.6dvh,20px);border-radius:16px 16px 50% 50%/16px 16px 15% 15%}
+  #dbox{grid-area:table;align-self:start;justify-self:center;margin:4px 0 0}
+  #controls{grid-area:ctl;align-content:center}
+  #panel{grid-area:panel;grid-template-columns:1fr}
+  /* credit, bet and result: one line each, so a long number keeps its size */
+  #panel>div{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:clamp(5px,1.6dvh,11px) 14px}
+  #panel div+div{border-left:0;border-top:1px solid #f5c45133}
+  #panel small{margin:0;flex:none}#panel b{flex:1;text-align:right;font-size:clamp(13px,2.7dvh,17px)}
+  /* the six chips in two rows of three */
+  .chips{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-evenly;gap:clamp(6px,2dvh,14px) 8px}
+  .chip{width:clamp(42px,12.5dvh,68px);font-size:clamp(12px,3.4dvh,18px)}
+  .ctl{gap:clamp(8px,2.6dvh,20px)}.dealrow{gap:10px}.deal{--d:clamp(58px,16dvh,92px);font-size:clamp(14px,3.6dvh,20px)}.side{height:clamp(42px,11dvh,48px)}
+  .grid2{gap:clamp(8px,2.2dvh,12px)}.act{height:clamp(48px,15dvh,76px);font-size:clamp(14px,3.6dvh,19px)}#playCtl .act{gap:7px}.act .ic{width:clamp(20px,5dvh,28px)}
+  .wide{height:clamp(52px,15dvh,72px);font-size:clamp(16px,4dvh,21px)}
+  /* the felt */
+  #dealer{padding-top:calc(var(--fw)*38/44*.25)}#dCards{margin-top:2px}
+  #arc{height:clamp(28px,8.8dvh,66px)}#msg{height:clamp(24px,6.4dvh,34px)}#moon{margin-top:4px}.ph{--s:clamp(11px,2.6dvh,17px)}
+  .hand{padding:5px 6px;gap:4px}#player{min-height:calc(var(--cw)*1.4 + 38px)}
+  #insCtl .grid2{grid-template-columns:3fr 5fr}   /* Yes also carries the price */
+  /* the menu: its close button stays in reach while you scroll */
+  .sheet .close{position:sticky;top:-10px;z-index:1;background:var(--rail)}
+  /* the full moon */
+  #cel .box{padding:6px 18px;transform:none}#cel .art{width:min(84px,20dvh);height:min(84px,20dvh);margin-bottom:2px}
+  #celTitle{font-size:min(11vw,17dvh,72px)}#celLine{margin-top:1.5dvh;font-size:clamp(13px,4dvh,18px)}#celAmt{margin-top:1.5dvh;font-size:min(11vw,15dvh,72px)}
+  #celSub{margin-top:1.5dvh;font-size:13px;line-height:1.3}#cel .hint{margin-top:2.5dvh}
+}
+
+/* big monitors and big upright tablets: the same screen, larger */
+@media (min-width:1000px) and (min-height:1150px){#app{zoom:1.3}#menu{--z:1.15}}
+@media (min-width:1300px) and (min-height:1300px){#app{zoom:1.5}#menu{--z:1.3}#cel .box{zoom:1.35}}
+@media (min-width:1000px) and (min-height:1150px){#menu{zoom:var(--z);max-height:calc((100dvh - 24px)/var(--z))}#menu .sheet{max-height:calc((100dvh - 28px)/var(--z))}}

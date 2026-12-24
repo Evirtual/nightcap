@@ -16,6 +16,7 @@ Serve the folder (<code>npm run serve</code>) and open <code>/tests/ui.html</cod
 <div id="sum">Running&hellip;</div>
 <table id="out"></table>
 <iframe id="stage" title="app under test"></iframe>
+<script src="layout-audit.js"></script>
 <script>
 const KEY = 'nightcap21';
 const backup = localStorage.getItem(KEY);
@@ -62,8 +63,9 @@ async function dealWith(cards, chips = [5, 5]) {
   await click('deal');
 }
 
-const results = [];
+const results = [], ONLY = new URLSearchParams(location.search).get('only');   // ui.html?only=screen runs just the tests whose name has that word
 async function t(name, fn) {
+  if (ONLY && !name.includes(ONLY)) return;
   const row = out.insertRow();
   try { await fn(); if (errors.length) throw new Error('page error: ' + errors.join(' | ')); row.innerHTML = `<td class="pass">pass</td><td>${name}</td><td></td>`; results.push(true); }
   catch (e) { row.innerHTML = `<td class="fail">FAIL</td><td>${name}</td><td>${String(e.message).replace(/</g, '&lt;')}</td>`; results.push(false); console.error(name, e); }
@@ -646,6 +648,43 @@ function checkLayout(label) {
       const off = $('muteBtn').getAttribute('aria-label') === 'Sound off';
       eq(!!$('muteX'), off, off ? 'X while off' : 'no X while on');
     }
+  });
+
+  // one page load per size; animations are jumped to their end instead of waited for
+  for (const [w, h] of SIZES) await t(`screen ${w}\u00d7${h}: every part of the game fits, in reach, readable, nothing overlaps`, async () => {
+    await open(w, h);
+    const bad = [], S = W.__bj.S;
+    const settle = async () => {
+      for (let i = 0; i < 400; i++) { await sleep(4); if (!W.__bj.busy) break; }
+      ok(!W.__bj.busy, 'still busy');
+      for (const a of W.document.getAnimations()) if (a.effect && a.effect.getComputedTiming().iterations !== Infinity) a.finish();
+    };
+    const press = async keys => { for (const k of keys) { W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true })); await settle(); } };
+    const look = async what => { await settle(); for (const f of new Set(layoutFaults(W))) bad.push(what + ': ' + f); };
+    const deal = async (cards, credit, bet, phase) => {
+      ok(!S.round || S.round.phase === 'done', 'the last round is over');
+      S.credit = credit; S.lastBet = bet; W.__bj.stack(cards); await press(' ');
+      eq(S.round.phase, phase, 'after the deal'); eq(S.round.bet, bet, 'the bet');
+    };
+    await look('betting');
+    for (const [v, k] of [[1000, 4], [500, 1], [100, 4], [25, 3], [5, 4], [1, 4]]) for (let i = 0; i < k; i++) W.document.querySelector(`.chip[data-v="${v}"]`).click();
+    eq(S.stake, 4999, 'the bet'); await look('4,999 bet');
+    $('menuBtn').click(); ok($('menu').open, 'the menu opens'); await look('menu'); $('menuClose').click();
+    W.__bj.celebrate({ title: 'Full moon!', line: '5 rounds in a row', amount: 50000, rc: '#ffe39a', coins: 0, ms: 10, art: '<svg viewBox="0 0 10 10"></svg>', sub: ['bonus added to your credit', 'this round +65,000.00 in all'] });
+    await sleep(60); ok(!$('cel').hidden, 'the full moon shows'); await look('full moon');
+    for (let i = 0; i < 60 && !$('cel').hidden; i++) { $('cel').click(); await sleep(30); }
+    ok($('cel').hidden, 'a tap closes the full moon'); $('clear').click();
+    await deal(['8S', '9H', '8D', 'TC', '8H', '8C', '2S', '2D', '2H', '2C', '5D', '9S', '9C', '9D'], 1234567.5, 1000, 'player');
+    await look('one hand');
+    await press('ppphh'); eq(W.document.querySelectorAll('.hand').length, 4, 'hands'); await look('four hands');
+    while (S.round.phase === 'player') await press('s');
+    eq(W.document.querySelectorAll('.badge.show').length, 4, 'result badges'); await look('four results');
+    await deal(['TS', 'AH', '6D', '6C', 'TD', 'TH'], 20000, 10000, 'insurance'); await look('insurance'); await press('ns');
+    await deal(['AS', 'AH', 'KD', '6C'], 5000, 1000, 'insurance'); await look('even money'); await press('n');
+    await deal(['2S', '2H', '2D', '3C', '2C', '3S', '3D', 'AC', 'AD', '4D', '2D', '2H', '3H', '3C'], 5000, 5, 'player');
+    await press('hhhhhhs'); eq(W.document.querySelectorAll('.hand .slot').length, 8, 'cards'); await look('eight cards');
+    S.credit = .5; S.stake = 0; W.__bj.renderUI(); await look('out of credit');
+    ok(!bad.length, bad.length + ' faults: ' + bad.join(' | '));
   });
 
   await t('a win and a blackjack each play their own sound; a push, a loss and sound off play neither', async () => {

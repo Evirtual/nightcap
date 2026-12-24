@@ -137,14 +137,18 @@ function updateSpot() {
 }
 
 // card size: one number from the screen, so phone and desktop both fill without scrolling
+const SIDE = matchMedia('(orientation:landscape) and (max-height:720px)');   // table on the right, buttons on the left (css/fit.css)
 function layout() {
-  const app = $('app'), W = app.clientWidth - 20, H = app.clientHeight;
+  const app = $('app'), side = SIDE.matches, W = side ? $('table').clientWidth : app.clientWidth - 20, H = app.clientHeight;
   const big = innerWidth >= 900 && innerHeight >= 700;   // desktop: a wider table and bigger cards
-  let cw = Math.round(Math.max(40, Math.min(W * 0.22, H * (big ? 0.108 : innerHeight <= 700 ? 0.095 : 0.1), 130)));
+  let cw = Math.round(Math.max(40, Math.min(W * 0.22, H * (side ? 0.2 : big ? 0.108 : innerHeight <= 700 ? 0.095 : 0.1), 130)));
   document.documentElement.style.setProperty('--cw', cw + 'px');
   // still taller than the screen (the dealer's face takes room): smaller cards, until it fits
-  for (let k = 0; k < 4 && app.scrollHeight > app.clientHeight + 0.5 && cw > 40; k++) {
-    cw = Math.max(40, Math.floor(cw - (app.scrollHeight - app.clientHeight) / 2.6 - 1));
+  // (on its side the screen itself never overflows: there your cards would run over the table's lower edge)
+  const T = $('table'), over = () => side ? $('player').getBoundingClientRect().bottom - T.getBoundingClientRect().bottom + parseFloat(getComputedStyle(T).paddingBottom)
+    : app.scrollHeight - app.clientHeight;
+  for (let k = 0, o; k < (side ? 12 : 4) && (o = over()) > 0.5 && cw > 40; k++) {
+    cw = Math.max(40, Math.floor(cw - o / 2.6 - 1));
     document.documentElement.style.setProperty('--cw', cw + 'px');
   }
   const D = $('dCards'), k = D.children.length;
@@ -187,7 +191,8 @@ function refreshInfo(final) {
     const b = he.querySelector('.badge');
     if (st.phase === 'done' && h.result) {
       const multi = st.hands.length > 1;
-      b.textContent = multi ? `${RES[h.result]} ${sfmt(h.payout - h.bet)}` : `${RES[h.result]} ${sfmt(h.payout - h.bet)}`;
+      const net = sfmt(h.payout - h.bet);
+      b.innerHTML = multi ? `${RES[h.result]} <small>${net}</small>` : `${RES[h.result]} ${net}`;
       b.className = 'badge show ' + h.result;
     } else b.className = 'badge';
   });
@@ -320,6 +325,12 @@ function fit(inner, box, base) {
 function fitAll() {
   for (const id of ['vCredit', 'vBet', 'vRes']) { const b = $(id); fitVal(b); }
   for (const b of document.querySelectorAll('#hands.multi .hbet')) fitVal(b);
+  // a split hand's badge is never wider than its hand
+  for (const b of document.querySelectorAll('#hands.multi .badge.show')) {
+    b.style.fontSize = '';
+    let fs = parseFloat(getComputedStyle(b).fontSize);
+    while (b.offsetWidth > b.parentElement.offsetWidth + 2 && fs > 8) { fs -= .5; b.style.fontSize = fs + 'px'; }
+  }
   for (const b of document.querySelectorAll('#hands:not(.multi) .hbet')) b.style.fontSize = '';
   const m = $('msg'); fit(m.firstElementChild, m, 16);
 }

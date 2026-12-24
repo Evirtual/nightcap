@@ -36,6 +36,7 @@ A hand in progress is saved with the shoe, so a reload carries on instead of los
 - `index.html` (page), `css/app.css`, `js/engine.js` (rules, no DOM), `js/app.js` (screen and controls).
 - `sw.js`, `precache.json`, `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png`: offline cache and install.
 - `sounds/`: Kenney CC0 clips (licence files included). The ordinary win chime is generated in `js/app.js` (`winChime`).
+- `css/fit.css`: narrow, short, sideways and very big screens; `tests/layout-audit.js` measures every screen of the game at 27 window sizes (`tests/ui.html?only=screen` runs just those).
 - `npm run serve`: local static server (from arcade-kit). `tools/icons.html` draws the icons.
 
 ## Tests
