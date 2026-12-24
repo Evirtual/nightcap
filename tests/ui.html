@@ -348,6 +348,26 @@ function checkLayout(label) {
     await key('s'); await key('s');
     eq(W.__bj.S.round.phase, 'done', 'round finished');
   });
+  await t('a damaged save never stops the game: bad hands are refunded, a bet above the credit and a credit below zero are put right', async () => {
+    const shoe = { cards: Array(312).fill('9S'), pos: 10, cut: 234 }, hand = (o = {}) => ({ id: 0, cards: ['9S', '7D'], bet: 40, ...o });
+    const round = o => ({ phase: 'player', staked: 40, bet: 40, hands: [hand()], dealer: ['6H', 'TC'], active: 0, ...o });
+    for (const [what, r] of [['turn on a hand that is not there', round({ active: 5 })], ['cards that are not cards', round({ hands: [hand({ cards: [1, null] })] })],
+      ['a dealer card that is not a card', round({ dealer: ['6H', 'XX'] })], ['a hand without a bet', round({ hands: [hand({ bet: 'x' })] })]]) {
+      await open(412, 923, fresh({ credit: 100, shoe, round: r }));
+      eq(W.__bj.S.round, null, what + ': hand dropped');
+      eq(txt('vCredit'), '140.00', what + ': stake returned');
+      ok(/damaged/.test(txt('msg')), what + ': says so: ' + txt('msg'));
+      ok(visible('betCtl'), what + ': betting');
+      await dealWith(['9S', '6H', '7D', 'TC'], [5]);
+      eq(W.__bj.S.round.phase, 'player', what + ': a new hand deals');
+    }
+    await open(412, 923, fresh({ credit: 100, stake: 500 }));
+    eq(txt('vBet'), '0.00', 'a bet above the credit is cleared');
+    ok(!W.document.querySelector('.chip[data-v="5"]').disabled, 'chips work');
+    await open(412, 923, fresh({ credit: -50 }));
+    eq(txt('vCredit'), '0.00', 'credit below zero shows 0');
+    ok(visible('brokeCtl'), 'and offers the reset');
+  });
   await t('Space deals the last bet again', async () => {
     await open(412, 923);
     await dealWith(['TS', '9H', '9D', '8C']);

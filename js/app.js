@@ -18,10 +18,15 @@ function load() {
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
   if (!s || typeof s.credit !== 'number' || !isFinite(s.credit)) return;
   S = { ...S, ...s };
+  S.credit = Math.max(0, r2(S.credit));   // a credit is never below zero
   S.stake = Math.max(0, +S.stake || 0);
+  if (S.stake > Math.min(R.max, S.credit)) S.stake = 0;   // a bet the credit can't cover could never be dealt
   const r = S.round;
   if (!r) return;
-  const ok = Array.isArray(r.hands) && r.hands.length && Array.isArray(r.dealer) && r.dealer.length >= 2 &&
+  // a damaged hand must not stop the game from starting: every card a real card, every hand with a bet, the turn on a hand that exists
+  const card = c => typeof c === 'string' && /^[A2-9TJQK][SHDC]$/.test(c), cards = a => Array.isArray(a) && a.length > 0 && a.every(card);
+  const ok = Array.isArray(r.hands) && r.hands.length && r.hands.every(h => h && cards(h.cards) && +h.bet > 0) &&
+    cards(r.dealer) && r.dealer.length >= 2 && Number.isInteger(r.active) && r.active >= 0 && r.active < r.hands.length &&
     ['insurance', 'player', 'done'].includes(r.phase) && S.shoe && Array.isArray(S.shoe.cards);
   if (ok) { r.shoe = S.shoe; if (r.phase !== 'done') note = 'Hand restored after reload'; }
   else {
