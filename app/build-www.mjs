@@ -12,8 +12,9 @@ fs.rmSync(out, { recursive: true, force: true });
 const files = JSON.parse(fs.readFileSync(path.join(root, 'precache.json'), 'utf8')).filter(f => f !== './' && !/webmanifest|icon-|privacy/.test(f));
 for (const f of files) put(f, fs.readFileSync(path.join(root, f)));
 
-// Older Android web views report the bars' sizes wrongly; the wrapper hands over the right ones under these names
-for (const f of files.filter(f => f.endsWith('.css'))) put(f, fs.readFileSync(path.join(root, f), 'utf8').replace(/env\(safe-area-inset-(top|right|bottom|left)\)/g, 'var(--safe-area-inset-$1,env(safe-area-inset-$1,0px))'));
+// Older Android web views report the bars' sizes wrongly; the wrapper hands over the right ones under these names,
+// with or without a fallback value written in the CSS, as in env(safe-area-inset-top,0px)
+for (const f of files.filter(f => f.endsWith('.css'))) put(f, fs.readFileSync(path.join(root, f), 'utf8').replace(/env\(safe-area-inset-(top|right|bottom|left)(,[^)]*)?\)/g, (_, side, fb) => `var(--safe-area-inset-${side},env(safe-area-inset-${side}${fb || ',0px'}))`));
 
 const font = (from, to) => put('fonts/' + to, fs.readFileSync(path.join(here, 'node_modules', from)));
 font('@fontsource/bungee/files/bungee-latin-400-normal.woff2', 'bungee.woff2'); font('@fontsource/bungee/LICENSE', 'bungee-LICENSE.txt');
