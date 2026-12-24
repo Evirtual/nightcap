@@ -1,5 +1,11 @@
 apply plugin: 'com.android.application'
 
+// Test builds for download are signed with one key kept outside the repo (~/.android-keys), so each new build installs
+// over the last. Without that file the release build is left unsigned.
+def testKey = file("${System.getProperty('user.home')}/.android-keys/arcade-test.properties")
+def testKeyProps = new Properties()
+if (testKey.exists()) testKey.withInputStream { testKeyProps.load(it) }
+
 android {
     namespace = "io.github.evirtual.nightcap"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,8 +22,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (testKey.exists()) {
+            release {
+                storeFile file(testKeyProps['storeFile'])
+                storePassword testKeyProps['storePassword']
+                keyAlias testKeyProps['keyAlias']
+                keyPassword testKeyProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (testKey.exists()) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
