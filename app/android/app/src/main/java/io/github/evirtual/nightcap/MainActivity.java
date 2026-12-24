@@ -1,4 +1,4 @@
-package io.github.evirtual.nightcap21;
+package io.github.evirtual.nightcap;
 
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;

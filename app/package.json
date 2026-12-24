@@ -1,5 +1,5 @@
 {
-  "name": "nightcap-21-app",
+  "name": "nightcap-app",
   "private": true,
   "description": "Nightcap as an Android app: the same game files, packed inside with Capacitor.",
   "scripts": {
