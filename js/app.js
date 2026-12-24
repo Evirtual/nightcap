@@ -5,7 +5,8 @@ const TEST = new URLSearchParams(location.search).has('test');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = id => document.getElementById(id);
 const r2 = x => Math.round(x * 100) / 100;
-const fmt = x => r2(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const NF = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });   // made once: toLocaleString builds one per call, every frame of a count-up
+const fmt = x => NF.format(r2(x));
 const sfmt = x => x > 0.004 ? '+' + fmt(x) : x < -0.004 ? '\u2212' + fmt(-x) : fmt(0);
 const rng = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 2 ** 32; };
 
@@ -228,6 +229,8 @@ function dealerMood() {
   if (st.hands.some(h => E.isBlackjack(h.cards)) && st.net > 0) return 'shock';
   return st.net > 0.004 ? 'sad' : st.net < -0.004 ? 'happy' : 'meh';
 }
+// the blink: .276 s of every 4.6 s (css), started from here so that no animation runs in the svg between blinks
+setInterval(() => { const d = $('dav'); if (!d || document.hidden) return; d.classList.add('blink'); setTimeout(() => d.classList.remove('blink'), 300); }, 4600);
 function renderDealer() {
   const d = $('dav'); if (!d) return;
   if (!d.firstChild) d.innerHTML = DFACE;
@@ -654,17 +657,26 @@ function celebrate(o) {
   const W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr;
   const N = !o.coins || CEL_FAST() ? 0 : calm ? 12 : o.coins;
   const coins = Array.from({ length: N }, () => ({ x: Math.random() * W, y: calm ? Math.random() * H : -Math.random() * H * 1.2, vx: (Math.random() - .5) * 2 * dpr, vy: (2 + Math.random() * 4) * dpr, r: (8 + Math.random() * 8) * dpr, a: Math.random() * 6.28, va: .05 + Math.random() * .15 }));
+  // each coin is drawn once, at twice the size, into a small canvas of its own; a frame only copies those
+  // (a gradient and three paths per coin per frame were most of the celebration's script time)
+  const SS = 2;
+  for (const c of coins) {
+    const h = c.r + 2 * dpr, s = c.sp = document.createElement('canvas'), x = s.getContext('2d');
+    s.width = s.height = Math.ceil(2 * h * SS); c.h = s.width / SS / 2;
+    x.setTransform(SS, 0, 0, SS, c.h * SS, c.h * SS);
+    const g = x.createRadialGradient(-c.r * .3, -c.r * .3, c.r * .1, 0, 0, c.r); g.addColorStop(0, '#fff6b8'); g.addColorStop(.5, '#ffc21a'); g.addColorStop(1, '#a85a00');
+    x.fillStyle = g; x.beginPath(); x.arc(0, 0, c.r, 0, 6.283); x.fill(); x.strokeStyle = '#7a3f00'; x.lineWidth = 1.5 * dpr; x.stroke();
+    x.beginPath(); x.arc(0, 0, c.r * .62, 0, 6.283); x.strokeStyle = '#ffe58a'; x.lineWidth = 1.2 * dpr; x.stroke();
+  }
   let alive = true;
   const draw = () => {
     if (!alive) return;
-    ctx.clearRect(0, 0, W, H);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
     for (const c of coins) {
       if (!calm) { c.vy += .12 * dpr; c.x += c.vx; c.y += c.vy; c.a += c.va; if (c.y - c.r > H) { c.y = -c.r * 2; c.vy = (2 + Math.random() * 3) * dpr; c.x = Math.random() * W; } }
-      ctx.save(); ctx.translate(c.x, c.y); ctx.scale(Math.abs(Math.cos(c.a)) * .9 + .1, 1);
-      const g = ctx.createRadialGradient(-c.r * .3, -c.r * .3, c.r * .1, 0, 0, c.r); g.addColorStop(0, '#fff6b8'); g.addColorStop(.5, '#ffc21a'); g.addColorStop(1, '#a85a00');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, c.r, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#7a3f00'; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
-      ctx.beginPath(); ctx.arc(0, 0, c.r * .62, 0, 6.283); ctx.strokeStyle = '#ffe58a'; ctx.lineWidth = 1.2 * dpr; ctx.stroke(); ctx.restore();
+      ctx.setTransform(Math.abs(Math.cos(c.a)) * .9 + .1, 0, 0, 1, c.x, c.y); ctx.drawImage(c.sp, -c.h, -c.h, 2 * c.h, 2 * c.h);
     }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (!calm) requestAnimationFrame(draw);
   };
   if (N) draw(); else ctx.clearRect(0, 0, W, H);

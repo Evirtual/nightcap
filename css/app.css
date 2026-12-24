@@ -256,9 +256,12 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 #dav .m{display:none}
 #dav[data-mood=idle] .m-idle,#dav[data-mood=think] .m-think,#dav[data-mood=happy] .m-happy,#dav[data-mood=sad] .m-sad,
 #dav[data-mood=meh] .m-meh,#dav[data-mood=shock] .m-shock,#dav[data-mood=bold] .m-bold{display:inline}
-#dav .eyes{transform-box:fill-box;transform-origin:center;animation:dblink 4.6s infinite}
-@keyframes dblink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
-#dav .look{animation:dlook 1.4s ease-in-out infinite}
+/* An animation running inside an svg makes the browser restyle the whole page every frame, even on a face that is hidden.
+   So the blink is a short animation that js starts every 4.6 s (the .blink class), and the glance runs only on the face that shows it. */
+#dav .eyes{transform-box:fill-box;transform-origin:center}
+#dav.blink[data-mood=idle] .m-idle .eyes,#dav.blink[data-mood=bold] .m-bold .eyes{animation:dblink .276s}
+@keyframes dblink{50%{transform:scaleY(.1)}}
+#dav[data-mood=think] .look{animation:dlook 1.4s ease-in-out infinite}
 @keyframes dlook{0%,100%{transform:translateX(-1.6px)}50%{transform:translateX(1.6px)}}
 #dav[data-mood=happy] .m-happy{animation:dhop .5s ease-out 2}
 @keyframes dhop{50%{transform:translateY(-1.5px)}}
