@@ -1,4 +1,4 @@
-# Nightcap 21 for Android: local test builds only
+# Nightcap for Android: local test builds only
 
 By the owner's decision this app is not published on Google Play. It is built and installed on a phone for testing, nothing more.
 
