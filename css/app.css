@@ -30,7 +30,7 @@ button:disabled{cursor:default}
 button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 
 #app{position:fixed;inset:0;margin:0 auto;max-width:600px;display:flex;flex-direction:column;gap:var(--gap);
-  padding:var(--safe-top) calc(var(--bar-right) + 10px) var(--safe-bottom) calc(var(--bar-left) + 10px)}
+  padding:var(--safe-top) max(10px,var(--safe-side)) var(--safe-bottom)}
 
 /* header: one button each side, name in the middle */
 .top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;height:40px;flex:none}
@@ -178,7 +178,7 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 
 /* rules sheet */
 /* a panel in the middle of the screen: the same room above and below, enough for the bigger bar */
-dialog{--vgap:calc(max(var(--bar-top),var(--bar-bottom)) + 12px);max-width:min(560px,calc(100vw - 24px - 2*max(var(--bar-left),var(--bar-right))));max-height:calc(100dvh - 2*var(--vgap));padding:0;border:2px solid var(--gold);border-radius:16px;background:var(--rail);color:var(--ink)}
+dialog{--vgap:calc(max(var(--bar-top),var(--bar-bottom)) + 12px);max-width:min(560px,calc(100vw - 24px - 2*var(--safe-side)));max-height:calc(100dvh - 2*var(--vgap));padding:0;border:2px solid var(--gold);border-radius:16px;background:var(--rail);color:var(--ink)}
 /* dims the page, but still ends in the navigation bar's colour (the literal is for browsers whose backdrop can't read --nav) */
 dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--nav,#050d1b)),#000a}
 .sheet{padding:18px 20px 20px;overflow:auto;max-height:calc(100dvh - 2*var(--vgap) - 4px)}
@@ -406,7 +406,7 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 
 /* ===== celebration: a full-screen moment for something big, in the style of the slot's big wins =====
    rays turn in the moment's colour (--rc), coins rain for money, the title pops, the amount counts up; tap anywhere to continue */
-#cel{position:fixed;inset:0;padding:var(--bar-top) max(var(--bar-left),var(--bar-right)) var(--bar-bottom);z-index:80;display:grid;place-items:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
+#cel{position:fixed;inset:0;padding:var(--bar-top) var(--safe-side) var(--bar-bottom);z-index:80;display:grid;place-items:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
   background:radial-gradient(60% 50% at 50% 45%,#2a0a1ce6,#000000f2)}
 #cel[hidden]{display:none}
 /* rays and coins fade out at both ends: into black under the status bar, into the navigation bar's fixed colour at the bottom */

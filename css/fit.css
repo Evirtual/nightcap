@@ -14,7 +14,7 @@
 @media (max-width:600px) and (orientation:portrait){
   #menu{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;overflow:hidden}
   #menu .sheet{height:100%;max-height:none;overscroll-behavior:contain;
-    padding:0 calc(var(--bar-right) + 20px) calc(var(--bar-bottom) + 48px) calc(var(--bar-left) + 20px)}
+    padding:0 max(20px,var(--safe-side)) calc(var(--bar-bottom) + 48px)}
   #menu::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--bar-bottom) + 44px);pointer-events:none;background:linear-gradient(transparent,var(--nav))}
 }
 
