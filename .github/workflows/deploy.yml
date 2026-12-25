@@ -19,4 +19,4 @@ concurrency:
 
 jobs:
   kit:
-    uses: Evirtual/arcade-kit/.github/workflows/deploy.yml@v1.1.0
+    uses: Evirtual/arcade-kit/.github/workflows/deploy.yml@v1.2.0
