@@ -1,11 +1,9 @@
 /* the Android navigation bar is painted in the manifest's theme_color, fixed when the app is installed:
    --nav is that colour, the bottom of the page in the default look, and every look fades into it at the bottom */
 :root{--nav:#050d1b}
-/* the phone's own bars. Everything keeps clear of them by the bar's size PLUS a gap, never max(bar, gap): that leaves no gap at all beside a real bar.
-   --sb: a phone can report a strip lower than the swipe line it draws in it, so a bottom bar counts as at least 24px; no bar stays 0 */
-:root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);
-  --sb:max(var(--sab),min(var(--sab)*100,24px));--edge:12px;
-  --vh:calc((100dvh - var(--sat) - var(--sb))/100)}   /* 1% of the height between the bars: what the sizes below go by */
+/* how far the game keeps from the phone's own bars is in css/safe-zone.css (from arcade-kit).
+   --vh: 1% of the height the game has between them, equal to 1dvh where there are no bars: what the sizes below go by */
+:root{--vh:calc((100dvh - var(--safe-top) - var(--safe-bottom) + 2*var(--safe-gap))/100)}
 /* no word left alone on a line: text wraps "pretty"; buttons, table cells, headings and labels split their lines evenly.
    Only the wrap style is set, so text kept on one line (white-space:nowrap) stays that way. */
 *{text-wrap-style:pretty}
@@ -32,7 +30,7 @@ button:disabled{cursor:default}
 button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 
 #app{position:fixed;inset:0;margin:0 auto;max-width:600px;display:flex;flex-direction:column;gap:var(--gap);
-  padding:calc(var(--sat) + var(--edge)) calc(var(--sar) + 10px) calc(var(--sb) + var(--edge)) calc(var(--sal) + 10px)}
+  padding:var(--safe-top) calc(var(--bar-right) + 10px) var(--safe-bottom) calc(var(--bar-left) + 10px)}
 
 /* header: one button each side, name in the middle */
 .top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;height:40px;flex:none}
@@ -180,7 +178,7 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 
 /* rules sheet */
 /* a panel in the middle of the screen: the same room above and below, enough for the bigger bar */
-dialog{--vgap:calc(max(var(--sat),var(--sb)) + 12px);max-width:min(560px,calc(100vw - 24px - 2*max(var(--sal),var(--sar))));max-height:calc(100dvh - 2*var(--vgap));padding:0;border:2px solid var(--gold);border-radius:16px;background:var(--rail);color:var(--ink)}
+dialog{--vgap:calc(max(var(--bar-top),var(--bar-bottom)) + 12px);max-width:min(560px,calc(100vw - 24px - 2*max(var(--bar-left),var(--bar-right))));max-height:calc(100dvh - 2*var(--vgap));padding:0;border:2px solid var(--gold);border-radius:16px;background:var(--rail);color:var(--ink)}
 /* dims the page, but still ends in the navigation bar's colour (the literal is for browsers whose backdrop can't read --nav) */
 dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--nav,#050d1b)),#000a}
 .sheet{padding:18px 20px 20px;overflow:auto;max-height:calc(100dvh - 2*var(--vgap) - 4px)}
@@ -203,9 +201,8 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 @media (prefers-reduced-motion:reduce){.slot.in,.slot.sl,.ph.pop,#moon.full .ph{animation:none}.card,.badge,.chip,.deal{transition:none}}
 /* short phones: the moon meter needs a little room, so the arc, band and spacing give some back */
 /* usable height up to 700px (class set by layout() in js/app.js) */
-:root:where(.h700){--edge:8px}
-  :where(.h700) #app{--gap:8px}
-  :where(.h700) .ctl{gap:11px}
+  :where(.h700) #app{--gap:6px}
+  :where(.h700) .ctl{gap:9px}
   :where(.h700) .mid{gap:4px;padding:2px 0}
   :where(.h700) #arc{height:46px}
   :where(.h700) #msg{height:30px}
@@ -409,7 +406,7 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 
 /* ===== celebration: a full-screen moment for something big, in the style of the slot's big wins =====
    rays turn in the moment's colour (--rc), coins rain for money, the title pops, the amount counts up; tap anywhere to continue */
-#cel{position:fixed;inset:0;padding:var(--sat) max(var(--sal),var(--sar)) var(--sb);z-index:80;display:grid;place-items:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
+#cel{position:fixed;inset:0;padding:var(--bar-top) max(var(--bar-left),var(--bar-right)) var(--bar-bottom);z-index:80;display:grid;place-items:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
   background:radial-gradient(60% 50% at 50% 45%,#2a0a1ce6,#000000f2)}
 #cel[hidden]{display:none}
 /* rays and coins fade out at both ends: into black under the status bar, into the navigation bar's fixed colour at the bottom */

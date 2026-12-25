@@ -151,8 +151,8 @@ const SIDE = matchMedia('(orientation:landscape) and (max-height:720px)');   // 
 function layout() {
   const app = $('app'), root = document.documentElement, side = SIDE.matches, cs = getComputedStyle(app);
   // the height between the phone's bars (all of it when there are none): the short-screen rules in the css go by that
-  const edge = parseFloat(getComputedStyle(root).getPropertyValue('--edge')) || 0, zoom = app.getBoundingClientRect().width / app.offsetWidth || 1;
-  const free = innerHeight - (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) - 2 * edge) * zoom;
+  const gap = parseFloat(getComputedStyle(root).getPropertyValue('--safe-gap')) || 0, zoom = app.getBoundingClientRect().width / app.offsetWidth || 1;
+  const free = innerHeight - (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) - 2 * gap) * zoom;
   for (const h of [540, 620, 700]) root.classList.toggle('h' + h, free <= h + .5);
   const W = side ? $('table').clientWidth : app.clientWidth - 20, H = app.clientHeight;
   const big = innerWidth >= 900 && innerHeight >= 700;   // desktop: a wider table and bigger cards

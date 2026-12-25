@@ -1,0 +1,19 @@
+/* The safe zone, the same in every game: how far the game keeps from the phone's own bars (clock and battery on top,
+   swipe bar or buttons at the bottom). From arcade-kit, copied by  arcade-kit sync : change it there, not here.
+   Link it before the game's own CSS, then use  padding-top:var(--safe-top)  and  padding-bottom:var(--safe-bottom) .
+   No phone models: the phone says how tall its bars are, camera notch included. A small bar gets a gap added. A tall
+   one already has empty space inside (a Pixel 10 Pro: 66px on top, 36px below), so the game starts right at its edge.
+   In between, the gap shrinks smoothly. The game's middle part takes whatever height is left.
+   The Android app (app/native.js) and tests set --safe-area-inset-* on the root element; browsers answer env(). */
+:root{
+  --bar-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));
+  --bar-right:var(--safe-area-inset-right,env(safe-area-inset-right,0px));
+  --bar-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
+  --bar-left:var(--safe-area-inset-left,env(safe-area-inset-left,0px));
+  --safe-gap:12px;
+  --safe-top:max(var(--bar-top),min(var(--bar-top) + var(--safe-gap),60px));
+  /* the last part: a bottom bar over 36px holds Back, Home and Recents, not a thin swipe line, so the gap comes back */
+  --safe-bottom:max(var(--bar-bottom),min(var(--bar-bottom) + var(--safe-gap),36px),min(2*var(--bar-bottom) - 36px,var(--bar-bottom) + var(--safe-gap)));
+}
+/* short screens, such as a phone on its side: every pixel of height counts, but never no gap */
+@media (max-height:480px){:root{--safe-gap:6px}}
