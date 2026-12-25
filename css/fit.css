@@ -19,11 +19,11 @@
 }
 
 @media (max-width:600px) and (orientation:portrait),(orientation:landscape) and (max-height:720px){
-  #menu .sheet{--st:0px;padding-top:0}
-  #menuTitle{position:sticky;top:0;z-index:1;margin:0 -20px;padding:calc(16px + var(--st)) 20px 12px;background:var(--rail);box-shadow:0 6px 8px -2px var(--rail)}
-  #menu .close{position:sticky;top:calc(10px + var(--st));z-index:2;margin:calc(10px + var(--st)) -8px 0 0}
+  #menu .sheet{--row:10px;padding-top:0}   /* --row: where the 40px row with the title and the X starts */
+  #menuTitle{position:sticky;top:0;z-index:1;margin:0 -20px;padding:var(--row) 20px 6px;line-height:40px;background:var(--rail);box-shadow:0 6px 8px -2px var(--rail)}
+  #menu .close{position:sticky;top:var(--row);z-index:2;margin:var(--row) -8px 0 0}
 }
-@media (max-width:600px) and (orientation:portrait){#menu .sheet{--st:var(--bar-top)}}   /* only a Menu that fills the screen reaches the status bar */
+@media (max-width:600px) and (orientation:portrait){#menu .sheet{--row:var(--safe-top)}}   /* a Menu that fills the screen: the same height as the header's buttons, which are 40px too */
 
 /* narrow: the outside of a folding phone */
 @media (max-width:330px){
