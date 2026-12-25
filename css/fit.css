@@ -14,15 +14,16 @@
 @media (max-width:600px) and (orientation:portrait){
   #menu{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;overflow:hidden}
   #menu .sheet{height:100%;max-height:none;overscroll-behavior:contain;
-    padding:0 max(20px,env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
-  #menu::after{content:"";position:absolute;left:0;right:0;bottom:0;height:44px;pointer-events:none;background:linear-gradient(transparent,var(--nav))}
+    padding:0 calc(var(--sar) + 20px) calc(var(--sb) + 48px) calc(var(--sal) + 20px)}
+  #menu::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--sb) + 44px);pointer-events:none;background:linear-gradient(transparent,var(--nav))}
 }
 
 @media (max-width:600px) and (orientation:portrait),(orientation:landscape) and (max-height:720px){
-  #menu .sheet{padding-top:0}
-  #menuTitle{--st:env(safe-area-inset-top,0px);position:sticky;top:0;z-index:1;margin:0 -20px;padding:calc(16px + var(--st)) 20px 12px;background:var(--rail);box-shadow:0 6px 8px -2px var(--rail)}
-  #menu .close{position:sticky;top:calc(10px + env(safe-area-inset-top,0px));z-index:2;margin:calc(10px + env(safe-area-inset-top,0px)) -8px 0 0}
+  #menu .sheet{--st:0px;padding-top:0}
+  #menuTitle{position:sticky;top:0;z-index:1;margin:0 -20px;padding:calc(16px + var(--st)) 20px 12px;background:var(--rail);box-shadow:0 6px 8px -2px var(--rail)}
+  #menu .close{position:sticky;top:calc(10px + var(--st));z-index:2;margin:calc(10px + var(--st)) -8px 0 0}
 }
+@media (max-width:600px) and (orientation:portrait){#menu .sheet{--st:var(--sat)}}   /* only a Menu that fills the screen reaches the status bar */
 
 /* narrow: the outside of a folding phone */
 @media (max-width:330px){
@@ -34,50 +35,53 @@
 }
 
 /* short: a small phone, or one with the browser's own bars around the game */
-@media (max-height:620px){
-  #app{--gap:6px}
-  .ctl{gap:8px}.deal{--d:50px}.act{height:44px}
-  #table{padding:6px 8px 8px}
-  .mid{gap:3px;padding:1px 0}#arc{height:36px}#msg{height:26px}
-  .hand{padding:6px;gap:5px}
-  #player{min-height:calc(var(--cw)*1.4 + 39px)}
-  .spot{gap:3px}
-}
+/* usable height up to 620px (class set by layout() in js/app.js) */
+  :where(.h620) #app{--gap:6px}
+  :where(.h620) .ctl{gap:8px}:where(.h620) .deal{--d:50px}:where(.h620) .act{height:44px}
+  :where(.h620) #table{padding:6px 8px 8px}
+  :where(.h620) .mid{gap:3px;padding:1px 0}:where(.h620) #arc{height:36px}:where(.h620) #msg{height:26px}
+  :where(.h620) .hand{padding:6px;gap:5px}
+  :where(.h620) #player{min-height:calc(var(--cw)*1.4 + 39px)}
+  :where(.h620) .spot{gap:3px}
+/* a very small phone with the tall three-button bar: the line on the felt goes (the Menu has the same rules), so the cards keep their size */
+@media (orientation:portrait){:where(.h540) #arc{display:none}}
+
 
 /* on its side, or a low window: the table takes the right, everything else stands to the left of it (the same condition is SIDE in js/app.js) */
 @media (orientation:landscape) and (max-height:720px){
-  :root{--fw:clamp(44px,10dvh,70px)}
-  #app{--gap:clamp(6px,2dvh,14px);--over:calc(var(--fw)*38/44*.75);max-width:1120px;display:grid;column-gap:clamp(10px,2vw,28px);
-    padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom));
+  :root{--fw:clamp(44px,calc(10*var(--vh)),70px);--edge:8px}
+  #app{--gap:clamp(6px,calc(2*var(--vh)),14px);--over:calc(var(--fw)*38/44*.75);max-width:1120px;display:grid;column-gap:clamp(10px,2vw,28px);
     grid-template:"head table" auto "ctl table" minmax(0,1fr) "panel table" auto/clamp(214px,36vw,370px) minmax(0,1fr)}
   .top{grid-area:head}
-  #table{grid-area:table;margin-top:calc(var(--over) + 4px);padding:6px 10px clamp(12px,3.6dvh,20px);border-radius:16px 16px 50% 50%/16px 16px 15% 15%;
+  #table{grid-area:table;margin-top:calc(var(--over) + 4px);padding:6px 10px clamp(12px,calc(3.6*var(--vh)),20px);border-radius:16px 16px 50% 50%/16px 16px 15% 15%;
     box-shadow:inset 0 0 0 2px #f5c45199,inset 0 0 0 7px var(--rail),inset 0 0 0 8px #f5c45144,inset 0 0 60px #0008,0 0 6px #0007}   /* a short shadow: a long one darkened the screen's last line, beside the navigation bar */
   #dbox{grid-area:table;align-self:start;justify-self:center;margin:4px 0 0}
   #controls{grid-area:ctl;align-content:center}
   #panel{grid-area:panel;grid-template-columns:1fr}
   /* credit, bet and result: one line each, so a long number keeps its size */
-  #panel>div{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:clamp(5px,1.6dvh,11px) 14px}
+  #panel>div{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:clamp(5px,calc(1.6*var(--vh)),11px) 14px}
   #panel div+div{border-left:0;border-top:1px solid #f5c45133}
-  #panel small{margin:0;flex:none}#panel b{flex:1;text-align:right;font-size:clamp(13px,2.7dvh,17px)}
+  #panel small{margin:0;flex:none}#panel b{flex:1;text-align:right;font-size:clamp(13px,calc(2.7*var(--vh)),17px)}
   /* the six chips in two rows of three */
-  .chips{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-evenly;gap:clamp(6px,2dvh,14px) 8px}
-  .chip{width:clamp(42px,12.5dvh,68px);font-size:clamp(12px,3.4dvh,18px)}
-  .ctl{gap:clamp(8px,2.6dvh,20px)}.dealrow{gap:10px}.deal{--d:clamp(58px,16dvh,92px);font-size:clamp(14px,3.6dvh,20px)}.side{height:clamp(42px,11dvh,48px)}
-  .grid2{gap:clamp(8px,2.2dvh,12px)}.act{height:clamp(48px,15dvh,76px);font-size:clamp(14px,3.6dvh,19px)}#playCtl .act{gap:7px}.act .ic{width:clamp(20px,5dvh,28px)}
-  .wide{height:clamp(52px,15dvh,72px);font-size:clamp(16px,4dvh,21px)}
+  .chips{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-evenly;gap:clamp(6px,calc(2*var(--vh)),14px) 8px}
+  .chip{width:clamp(42px,calc(12.5*var(--vh)),68px);font-size:clamp(12px,calc(3.4*var(--vh)),18px)}
+  .ctl{gap:clamp(8px,calc(2.6*var(--vh)),20px)}.dealrow{gap:10px}.deal{--d:clamp(58px,calc(16*var(--vh)),92px);font-size:clamp(14px,calc(3.6*var(--vh)),20px)}.side{height:clamp(42px,calc(11*var(--vh)),48px)}
+  .grid2{gap:clamp(8px,calc(2.2*var(--vh)),12px)}.act{height:clamp(48px,calc(15*var(--vh)),76px);font-size:clamp(14px,calc(3.6*var(--vh)),19px)}#playCtl .act{gap:7px}.act .ic{width:clamp(20px,calc(5*var(--vh)),28px)}
+  .wide{height:clamp(52px,calc(15*var(--vh)),72px);font-size:clamp(16px,calc(4*var(--vh)),21px)}
   /* the felt */
   #dealer{padding-top:calc(var(--fw)*38/44*.25)}#dCards{margin-top:2px}
-  #arc{height:clamp(28px,8.8dvh,66px)}#msg{height:clamp(24px,6.4dvh,34px)}#moon{margin-top:4px}.ph{--s:clamp(11px,2.6dvh,17px)}
+  #arc{height:clamp(28px,calc(8.8*var(--vh)),66px)}#msg{height:clamp(24px,calc(6.4*var(--vh)),34px)}#moon{margin-top:4px}.ph{--s:clamp(11px,calc(2.6*var(--vh)),17px)}
   .hand{padding:5px 6px;gap:4px}#player{min-height:calc(var(--cw)*1.4 + 38px)}
   #insCtl .grid2{grid-template-columns:3fr 5fr}   /* Yes also carries the price */
   /* the full moon */
-  #cel .box{padding:6px 18px;transform:none}#cel .art{width:min(84px,20dvh);height:min(84px,20dvh);margin-bottom:2px}
-  #celTitle{font-size:min(11vw,17dvh,72px)}#celLine{margin-top:1.5dvh;font-size:clamp(13px,4dvh,18px)}#celAmt{margin-top:1.5dvh;font-size:min(11vw,15dvh,72px)}
-  #celSub{margin-top:1.5dvh;font-size:13px;line-height:1.3}#cel .hint{margin-top:2.5dvh}
+  #cel .box{padding:6px 18px;transform:none}#cel .art{width:min(84px,calc(20*var(--vh)));height:min(84px,calc(20*var(--vh)));margin-bottom:2px}
+  #celTitle{font-size:min(11vw,calc(17*var(--vh)),72px)}#celLine{margin-top:calc(1.5*var(--vh));font-size:clamp(13px,calc(4*var(--vh)),18px)}#celAmt{margin-top:calc(1.5*var(--vh));font-size:min(11vw,calc(15*var(--vh)),72px)}
+  #celSub{margin-top:calc(1.5*var(--vh));font-size:13px;line-height:1.3}#cel .hint{margin-top:calc(2.5*var(--vh))}
 }
+
+@media (orientation:landscape) and (max-height:340px){:root{--edge:6px}}   /* the lowest screens: a smaller gap, so the cards keep their size */
 
 /* big monitors and big upright tablets: the same screen, larger */
 @media (min-width:1000px) and (min-height:1150px){#app{zoom:1.3}#menu{--z:1.15}}
 @media (min-width:1300px) and (min-height:1300px){#app{zoom:1.5}#menu{--z:1.3}#cel .box{zoom:1.35}}
-@media (min-width:1000px) and (min-height:1150px){#menu{zoom:var(--z);max-height:calc((100dvh - 24px)/var(--z))}#menu .sheet{max-height:calc((100dvh - 28px)/var(--z))}}
+@media (min-width:1000px) and (min-height:1150px){#menu{zoom:var(--z);max-height:calc(100dvh/var(--z) - 2*var(--vgap))}#menu .sheet{max-height:calc(100dvh/var(--z) - 2*var(--vgap) - 4px)}}

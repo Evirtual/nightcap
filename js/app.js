@@ -149,15 +149,22 @@ function updateSpot() {
 const FULL = matchMedia('(max-width:600px) and (orientation:portrait)');   // an upright phone: the Menu fills the screen (css/fit.css)
 const SIDE = matchMedia('(orientation:landscape) and (max-height:720px)');   // table on the right, buttons on the left (css/fit.css)
 function layout() {
-  const app = $('app'), side = SIDE.matches, W = side ? $('table').clientWidth : app.clientWidth - 20, H = app.clientHeight;
+  const app = $('app'), root = document.documentElement, side = SIDE.matches, cs = getComputedStyle(app);
+  // the height between the phone's bars (all of it when there are none): the short-screen rules in the css go by that
+  const edge = parseFloat(getComputedStyle(root).getPropertyValue('--edge')) || 0, zoom = app.getBoundingClientRect().width / app.offsetWidth || 1;
+  const free = innerHeight - (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) - 2 * edge) * zoom;
+  for (const h of [540, 620, 700]) root.classList.toggle('h' + h, free <= h + .5);
+  const W = side ? $('table').clientWidth : app.clientWidth - 20, H = app.clientHeight;
   const big = innerWidth >= 900 && innerHeight >= 700;   // desktop: a wider table and bigger cards
-  let cw = Math.round(Math.max(40, Math.min(W * 0.22, H * (side ? 0.2 : big ? 0.108 : innerHeight <= 700 ? 0.095 : 0.1), 130)));
+  let cw = Math.round(Math.max(40, Math.min(W * 0.22, H * (side ? 0.2 : big ? 0.108 : free <= 700.5 ? 0.095 : 0.1), 130)));
   document.documentElement.style.setProperty('--cw', cw + 'px');
   // still taller than the screen (the dealer's face takes room): smaller cards, until it fits
   // (on its side the screen itself never overflows: there your cards would run over the table's lower edge)
-  const T = $('table'), over = () => side ? $('player').getBoundingClientRect().bottom - T.getBoundingClientRect().bottom + parseFloat(getComputedStyle(T).paddingBottom)
-    : app.scrollHeight - app.clientHeight;
-  for (let k = 0, o; k < (side ? 12 : 4) && (o = over()) > 0.5 && cw > 40; k++) {
+  // upright, the last box is measured against the room above the phone's bar: a screen that is a little too tall runs into the padding
+  // there, under the bar, and scrollHeight doesn't count that
+  const T = $('table'), box0 = side ? T : app, last = $(side ? 'player' : 'panel');
+  const over = () => { const r = box0.getBoundingClientRect(), z = r.width / box0.offsetWidth || 1; return (last.getBoundingClientRect().bottom - r.bottom) / z + parseFloat(getComputedStyle(box0).paddingBottom); };
+  for (let k = 0, o; k < 12 && (o = over()) > 0.5 && cw > 40; k++) {
     cw = Math.max(40, Math.floor(cw - o / 2.6 - 1));
     document.documentElement.style.setProperty('--cw', cw + 'px');
   }

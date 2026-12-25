@@ -1,6 +1,11 @@
 /* the Android navigation bar is painted in the manifest's theme_color, fixed when the app is installed:
    --nav is that colour, the bottom of the page in the default look, and every look fades into it at the bottom */
 :root{--nav:#050d1b}
+/* the phone's own bars. Everything keeps clear of them by the bar's size PLUS a gap, never max(bar, gap): that leaves no gap at all beside a real bar.
+   --sb: a phone can report a strip lower than the swipe line it draws in it, so a bottom bar counts as at least 24px; no bar stays 0 */
+:root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);
+  --sb:max(var(--sab),min(var(--sab)*100,24px));--edge:12px;
+  --vh:calc((100dvh - var(--sat) - var(--sb))/100)}   /* 1% of the height between the bars: what the sizes below go by */
 /* no word left alone on a line: text wraps "pretty"; buttons, table cells, headings and labels split their lines evenly.
    Only the wrap style is set, so text kept on one line (white-space:nowrap) stays that way. */
 *{text-wrap-style:pretty}
@@ -27,7 +32,7 @@ button:disabled{cursor:default}
 button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 
 #app{position:fixed;inset:0;margin:0 auto;max-width:600px;display:flex;flex-direction:column;gap:var(--gap);
-  padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  padding:calc(var(--sat) + var(--edge)) calc(var(--sar) + 10px) calc(var(--sb) + var(--edge)) calc(var(--sal) + 10px)}
 
 /* header: one button each side, name in the middle */
 .top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;height:40px;flex:none}
@@ -58,7 +63,7 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:4px 0}
 #moon{display:flex;flex-direction:column;align-items:center;gap:5px}
 .phases{display:flex;gap:9px}
-.ph{--s:clamp(14px,2.3dvh,20px);width:var(--s);height:var(--s);border-radius:50%;border:1.5px solid color-mix(in srgb,var(--gold) 55%,transparent);transition:background .3s,box-shadow .3s}
+.ph{--s:clamp(14px,calc(2.3*var(--vh)),20px);width:var(--s);height:var(--s);border-radius:50%;border:1.5px solid color-mix(in srgb,var(--gold) 55%,transparent);transition:background .3s,box-shadow .3s}
 .ph:nth-child(1){--o:.62}.ph:nth-child(2){--o:.44}.ph:nth-child(3){--o:.28}.ph:nth-child(4){--o:.13}.ph:nth-child(5){--o:0}
 .ph.on{background:var(--gold);border-color:var(--gold);box-shadow:inset calc(var(--s)*var(--o)) 0 0 0 var(--f2),0 0 8px #f5c45166}
 .ph.pop{animation:pop .5s cubic-bezier(.3,1.7,.5,1)}
@@ -67,7 +72,7 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 @keyframes glow{to{box-shadow:0 0 22px #ffe39a,0 0 4px #fff}}
 #moonTxt{font:600 11px/1 Rubik;letter-spacing:.06em;color:color-mix(in srgb,var(--tint) 80%,transparent);white-space:nowrap}
 #moon.full #moonTxt{color:var(--gold2)}
-#arc{width:100%;max-width:440px;height:clamp(44px,9dvh,84px);display:block}
+#arc{width:100%;max-width:440px;height:clamp(44px,calc(9*var(--vh)),84px);display:block}
 #arc .a1{font:400 21px Bungee,sans-serif;fill:var(--gold);letter-spacing:1px}
 #arc .a2{font:600 10.5px Rubik,sans-serif;fill:color-mix(in srgb,var(--tint) 80%,transparent);letter-spacing:1.1px}
 #msg{width:calc(100% + 20px);height:34px;display:grid;place-items:center;padding:0 12px;white-space:nowrap;overflow:hidden;
@@ -133,10 +138,10 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .ctl{grid-area:1/1;display:flex;flex-direction:column;justify-content:center;gap:16px}   /* room between the chips and the Deal row */
 .ctl.off{visibility:hidden;pointer-events:none}
 .chips{display:flex;justify-content:space-between;gap:4px;padding:0 2px}
-.chip{--c:#e9e4da;--t:#1b2436;width:min(calc((min(100vw,600px) - 52px)/6),7.2dvh,58px);aspect-ratio:1;border-radius:50%;flex:none;
-  font:400 clamp(12px,2.1dvh,16px)/1 Bungee,sans-serif;color:var(--t);
+.chip{--c:#e9e4da;--t:#1b2436;width:min(calc((min(100vw,600px) - 52px)/6),calc(7.2*var(--vh)),58px);aspect-ratio:1;border-radius:50%;flex:none;
+  font:400 clamp(12px,calc(2.1*var(--vh)),16px)/1 Bungee,sans-serif;color:var(--t);
   background:radial-gradient(circle,var(--c) 0 52%,#fff0 53%),repeating-conic-gradient(var(--c) 0 22.5deg,#fff 22.5deg 45deg);
-  box-shadow:inset 0 0 0 3px #0003,inset 0 0 0 calc(min(calc((min(100vw,600px) - 52px)/6),7.2dvh,58px)*.2) #0000,0 3px 0 #0007,0 4px 10px #0006;transition:transform .1s}
+  box-shadow:inset 0 0 0 3px #0003,inset 0 0 0 calc(min(calc((min(100vw,600px) - 52px)/6),calc(7.2*var(--vh)),58px)*.2) #0000,0 3px 0 #0007,0 4px 10px #0006;transition:transform .1s}
 .chip:not(:disabled):hover{transform:translateY(-2px)}
 .chip:not(:disabled):active{transform:translateY(1px)}
 .chip:disabled{opacity:.32;filter:grayscale(.6)}
@@ -146,14 +151,14 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .side{height:46px;border-radius:23px;background:var(--side);border:1px solid #f5c45166;font:600 15px/1 Rubik;letter-spacing:.04em}
 .side:not(:disabled):hover{background:var(--side2)}
 .side:disabled{opacity:.38}
-.deal{--d:clamp(64px,10.5dvh,90px);width:var(--d);height:var(--d);border-radius:50%;font:400 clamp(15px,2.5dvh,20px)/1 Bungee,sans-serif;color:#3a2400;
+.deal{--d:clamp(64px,calc(10.5*var(--vh)),90px);width:var(--d);height:var(--d);border-radius:50%;font:400 clamp(15px,calc(2.5*var(--vh)),20px)/1 Bungee,sans-serif;color:#3a2400;
   background:radial-gradient(circle at 50% 30%,#fff3c4 0,var(--gold2) 22%,var(--gold) 55%,#c98d22 100%);
   box-shadow:0 0 0 3px var(--rail),0 0 0 5px #f5c451aa,0 5px 0 #7a5212,0 8px 20px #0009;transition:transform .1s,filter .2s}
 .deal:not(:disabled):hover{filter:brightness(1.07)}
 .deal:not(:disabled):active{transform:translateY(3px)}
 .deal:disabled{filter:grayscale(.7) brightness(.6)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.act{height:clamp(46px,7.6dvh,64px);border-radius:14px;font:400 clamp(15px,2.4dvh,19px)/1 Bungee,sans-serif;letter-spacing:.03em;
+.act{height:clamp(46px,calc(7.6*var(--vh)),64px);border-radius:14px;font:400 clamp(15px,calc(2.4*var(--vh)),19px)/1 Bungee,sans-serif;letter-spacing:.03em;
   background:linear-gradient(var(--b1),var(--b2));border:1px solid #f5c45177;box-shadow:0 3px 0 var(--deep),0 5px 12px #0007}
 .act small{display:block;margin-top:4px;font:500 11px/1 Rubik;letter-spacing:.06em;color:color-mix(in srgb,var(--tint) 67%,transparent)}
 .act:not(:disabled):active{transform:translateY(2px)}
@@ -161,7 +166,7 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .act.go{color:#3a2400;background:linear-gradient(var(--gold2),var(--gold));border-color:#fff3}
 .act.go small{color:#3a2400aa}
 .ask{text-align:center;font:500 14px/1.3 Rubik;color:var(--dim)}
-.wide{height:clamp(56px,9dvh,72px);border-radius:36px;font:400 clamp(17px,2.8dvh,22px)/1 Bungee,sans-serif;color:#3a2400;
+.wide{height:clamp(56px,calc(9*var(--vh)),72px);border-radius:36px;font:400 clamp(17px,calc(2.8*var(--vh)),22px)/1 Bungee,sans-serif;color:#3a2400;
   background:linear-gradient(var(--gold2),var(--gold));box-shadow:0 4px 0 #7a5212,0 8px 18px #0008}
 
 /* bottom panel */
@@ -170,14 +175,15 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 #panel div+div{border-left:1px solid #f5c45133}
 #panel small{display:block;font:600 10px/1 Rubik;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--tint) 67%,transparent);margin-bottom:7px}
 /* the panel is a quiet footer: smaller than the controls above it */
-#panel b{display:block;font:400 clamp(13px,2.1dvh,16px)/1.1 Bungee,sans-serif;color:var(--gold2);white-space:nowrap;overflow:hidden}
+#panel b{display:block;font:400 clamp(13px,calc(2.1*var(--vh)),16px)/1.1 Bungee,sans-serif;color:var(--gold2);white-space:nowrap;overflow:hidden}
 #panel b.pos{color:var(--win)}#panel b.neg{color:var(--lose)}
 
 /* rules sheet */
-dialog{max-width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:2px solid var(--gold);border-radius:16px;background:var(--rail);color:var(--ink)}
+/* a panel in the middle of the screen: the same room above and below, enough for the bigger bar */
+dialog{--vgap:calc(max(var(--sat),var(--sb)) + 12px);max-width:min(560px,calc(100vw - 24px - 2*max(var(--sal),var(--sar))));max-height:calc(100dvh - 2*var(--vgap));padding:0;border:2px solid var(--gold);border-radius:16px;background:var(--rail);color:var(--ink)}
 /* dims the page, but still ends in the navigation bar's colour (the literal is for browsers whose backdrop can't read --nav) */
 dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--nav,#050d1b)),#000a}
-.sheet{padding:18px 20px 20px;overflow:auto;max-height:calc(100dvh - 28px)}
+.sheet{padding:18px 20px 20px;overflow:auto;max-height:calc(100dvh - 2*var(--vgap) - 4px)}
 .sheet h2{margin:0 0 10px;font:400 22px Bungee,sans-serif;color:var(--gold)}
 .sheet h3{margin:16px 0 6px;font:700 13px Rubik;letter-spacing:.14em;text-transform:uppercase;color:var(--tint)}
 .sheet ul{margin:0;padding-left:20px}.sheet li{margin:3px 0}
@@ -196,19 +202,20 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 
 @media (prefers-reduced-motion:reduce){.slot.in,.slot.sl,.ph.pop,#moon.full .ph{animation:none}.card,.badge,.chip,.deal{transition:none}}
 /* short phones: the moon meter needs a little room, so the arc, band and spacing give some back */
-@media (max-height:700px){
-  #app{--gap:10px}
-  .ctl{gap:11px}
-  .mid{gap:4px;padding:2px 0}
-  #arc{height:46px}
-  #msg{height:30px}
-  #moon{gap:3px}
-  .phases{gap:7px}
-  .ph{--s:13px}
-  #player{min-height:calc(var(--cw)*1.4 + 42px)}
-}
+/* usable height up to 700px (class set by layout() in js/app.js) */
+:root:where(.h700){--edge:8px}
+  :where(.h700) #app{--gap:8px}
+  :where(.h700) .ctl{gap:11px}
+  :where(.h700) .mid{gap:4px;padding:2px 0}
+  :where(.h700) #arc{height:46px}
+  :where(.h700) #msg{height:30px}
+  :where(.h700) #moon{gap:3px}
+  :where(.h700) .phases{gap:7px}
+  :where(.h700) .ph{--s:13px}
+  :where(.h700) #player{min-height:calc(var(--cw)*1.4 + 42px)}
+
 @media (min-width:700px) and (min-height:700px){
-  #app{max-width:640px;padding-top:12px;padding-bottom:16px;--gap:11px}
+  #app{max-width:640px;--gap:11px}
   .brand{font-size:26px}
 }
 @media (min-width:900px) and (min-height:700px){
@@ -268,19 +275,19 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 #dav[data-mood=shock] .m-shock{animation:dshake .25s linear 3}
 @keyframes dshake{25%{transform:translateX(-1px)}75%{transform:translateX(1px)}}
 @media (prefers-reduced-motion:reduce){#dav *{animation:none!important}}
-#dav{width:clamp(48px,8.5dvh,100px)}
+#dav{width:clamp(48px,calc(8.5*var(--vh)),100px)}
 /* the spot keeps one height whatever the bet, so the cards never change size as chips go on (the tallest stack is six chips) */
 .ring{height:calc(var(--cw)*.56*1.55 + var(--cw)*.2 + 4px);min-height:0;box-sizing:border-box}
 /* the face sits in the DEALER row and spills over it, so the table keeps the room it had: the cards stay their size */
-#dav{width:clamp(44px,5.6dvh,62px);margin:0 8px 0 0;position:relative;z-index:1}
+#dav{width:clamp(44px,calc(5.6*var(--vh)),62px);margin:0 8px 0 0;position:relative;z-index:1}
 #dealer .tag{overflow:visible}
-#dav{width:clamp(48px,6.6dvh,72px)}
+#dav{width:clamp(48px,calc(6.6*var(--vh)),72px)}
 /* the dealer stands behind the table, off the felt: the face sits above the straight edge, its chin just over the rail */
-#dav{width:clamp(48px,6.6dvh,72px);margin:0 auto calc(-14px - var(--dv-over,9px));position:relative;z-index:2}
-#dav{width:clamp(52px,7.6dvh,84px)}
+#dav{width:clamp(48px,calc(6.6*var(--vh)),72px);margin:0 auto calc(-14px - var(--dv-over,9px));position:relative;z-index:2}
+#dav{width:clamp(52px,calc(7.6*var(--vh)),84px)}
 /* the DEALER label and the dealer's total stand beside the face, above the table edge: the table loses its label row,
    which pays for most of the face's height, so the cards keep their size */
-:root{--fw:clamp(52px,7.6dvh,84px)}
+:root{--fw:clamp(52px,calc(7.6*var(--vh)),84px)}
 #dav{width:var(--fw);--dv-over:8px}
 #dealer .tag{position:absolute;left:calc(50% + var(--fw)/2 + 10px);top:calc(-1 * var(--dv-over) - 10px - var(--fw)*38/44/2 + 8px - 11px);margin:0;z-index:2}
 #dealer .tag{top:calc(-15px - var(--fw)*19/44)}
@@ -290,14 +297,16 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 #dealer{padding-top:calc(var(--cw)*.24)}
 /* the middle spreads its spare room evenly: the moon, the printed rules and the message are each as far from the cards as from each other */
 .mid{justify-content:space-evenly}
-#arc{height:clamp(40px,7.4dvh,70px)}
+#arc{height:clamp(40px,calc(7.4*var(--vh)),70px)}
 /* more room under the header: the dealer stands 8px lower, a little further over the rail; the table itself does not move */
 #dav{margin-top:8px;--dv-over:16px}
 #dealer .tag{top:calc(-7px - var(--fw)*19/44)}
 /* the table sits 10px lower: the dealer's chin only just over the rail, the label clear above the table */
 #dav{--dv-over:6px}
 #dealer .tag{top:calc(-17px - var(--fw)*19/44)}
-@media (max-height:700px){#dealer{padding-top:calc(var(--cw)*.08)}}
+/* usable height up to 700px (class set by layout() in js/app.js) */
+:where(.h700) #dealer{padding-top:calc(var(--cw)*.08)}
+
 /* the dealer, symmetric: no name beside the face (it is plain who the dealer is), the dealer's total in a badge centred under the chin,
    sitting on the table's rail; the word Dealer stays for screen readers */
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
@@ -306,7 +315,9 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 #dTot{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);z-index:3;box-shadow:0 2px 6px #0008}
 #dTot{bottom:-4px}
 #dTot{bottom:-14px}
-@media (max-height:700px){#dealer{padding-top:calc(var(--cw)*.22)}}
+/* usable height up to 700px (class set by layout() in js/app.js) */
+:where(.h700) #dealer{padding-top:calc(var(--cw)*.22)}
+
 /* the dealer as a seat, like the poker players: a card-shaped plate with the robot face and its name, centred above the table;
    the dealer's total sits under the dealer's cards, the same badge in the same place as yours under your cards */
 #dbox{width:auto;display:flex;flex-direction:column;align-items:center;gap:3px;width:max-content;padding:5px 7px 6px;border-radius:12px;
@@ -316,13 +327,17 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 #dTot{position:static;transform:none;box-shadow:none}
 .dinfo{justify-content:center;margin-top:6px}
 #dealer{padding-top:calc(var(--cw)*.14)}
-@media (max-height:700px){#dealer{padding-top:calc(var(--cw)*.1)}}
+/* usable height up to 700px (class set by layout() in js/app.js) */
+:where(.h700) #dealer{padding-top:calc(var(--cw)*.1)}
+
 /* the plate stands over the rail (its lower edge on the felt's border), a touch more compact, so your cards keep their size */
 #dbox{margin:5px auto -28px;padding:4px 6px 5px;gap:2px}
 #dbox #dav{width:calc(var(--fw)*.72)}
 .dname{font-size:9px}
 #dealer{padding-top:calc(var(--cw)*.2)}
-@media (max-height:700px){#dealer{padding-top:calc(var(--cw)*.18)}}
+/* usable height up to 700px (class set by layout() in js/app.js) */
+:where(.h700) #dealer{padding-top:calc(var(--cw)*.18)}
+
 /* the dealer's plate is a wide rectangle: the face on the left at full size, the name and the dealer's total stacked on the right */
 #dbox{flex-direction:row;align-items:center;gap:8px;padding:4px 10px 4px 6px}
 #dbox #dav{width:var(--fw)}
@@ -354,7 +369,9 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 #dbox{margin-bottom:calc(-1 * var(--gap) - var(--fw)*38/44*.25)}
 #dbox .dname,#dbox #dTot{margin-top:calc(var(--fw)*38/44*.75 - 6px - 22px)}
 #moon{margin-top:calc(var(--cw)*.16)}
-@media (max-height:700px){#moon{margin-top:calc(var(--cw)*.06)}}
+/* usable height up to 700px (class set by layout() in js/app.js) */
+:where(.h700) #moon{margin-top:calc(var(--cw)*.06)}
+
 /* the active hand's border: the same 8px gap on all four sides, a crisp gold line with a soft glow outside it */
 .hand{padding:8px;border-radius:14px;gap:8px}
 .hand.active{background:#f5c4510f;box-shadow:0 0 0 2px var(--gold),0 0 14px 1px #f5c45140}
@@ -364,7 +381,7 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 /* the four action buttons: an icon for each action and a tint of its own (Hit gold, Stand honey, Double teal, Split violet) */
 #playCtl .act{display:flex;align-items:center;justify-content:center;gap:10px}
 #playCtl .act .lbl{display:flex;flex-direction:column;align-items:center}
-.act .ic{width:clamp(22px,3.6dvh,28px);height:auto;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.act .ic{width:clamp(22px,calc(3.6*var(--vh)),28px);height:auto;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .act .ic *{transform-box:fill-box;transform-origin:center}
 #hit .ic .c1{fill:color-mix(in srgb,var(--gold2) 70%,#fff)}
 #hit .ic .c0{fill:color-mix(in srgb,var(--gold) 60%,#fff)}
@@ -392,7 +409,7 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 
 /* ===== celebration: a full-screen moment for something big, in the style of the slot's big wins =====
    rays turn in the moment's colour (--rc), coins rain for money, the title pops, the amount counts up; tap anywhere to continue */
-#cel{position:fixed;inset:0;z-index:80;display:grid;place-items:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
+#cel{position:fixed;inset:0;padding:var(--sat) max(var(--sal),var(--sar)) var(--sb);z-index:80;display:grid;place-items:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
   background:radial-gradient(60% 50% at 50% 45%,#2a0a1ce6,#000000f2)}
 #cel[hidden]{display:none}
 /* rays and coins fade out at both ends: into black under the status bar, into the navigation bar's fixed colour at the bottom */
@@ -403,7 +420,7 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 #cel .rays{position:absolute;left:50%;top:45%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;pointer-events:none;opacity:.35;
   background:repeating-conic-gradient(from 0deg,var(--rc) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 10%,transparent 70%);mask:radial-gradient(closest-side,#000 10%,transparent 70%)}
 #cel .box{position:relative;z-index:2;width:min(100%,560px);padding:28px 18px;text-align:center;transform:translateY(-3vh);background:radial-gradient(closest-side,#000000c0,#00000080 60%,transparent)}
-#cel .art{width:clamp(84px,14dvh,130px);height:clamp(84px,14dvh,130px);margin:0 auto 6px}
+#cel .art{width:clamp(84px,calc(14*var(--vh)),130px);height:clamp(84px,calc(14*var(--vh)),130px);margin:0 auto 6px}
 #cel .art:empty{display:none}
 #cel .art svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--rc) 60%,transparent))}
 #celTitle{margin:0;padding:0 6px;font:400 clamp(40px,11vw,88px)/1.1 Bungee,sans-serif;white-space:nowrap;
