@@ -20,7 +20,8 @@
 
 @media (max-width:600px) and (orientation:portrait),(orientation:landscape) and (max-height:720px){
   #menu .sheet{--row:10px;padding-top:0}   /* --row: where the 40px row with the title and the X starts */
-  #menuTitle{position:sticky;top:0;z-index:1;margin:0 -20px;padding:var(--row) 20px 6px;line-height:40px;background:var(--rail);box-shadow:0 6px 8px -2px var(--rail)}
+  #menuTitle{position:sticky;top:0;z-index:1;margin:0 -20px;padding:var(--row) 20px 6px;line-height:40px;background:var(--rail)}
+  #menu .mtabs{top:calc(var(--row) + 46px)}
   #menu .close{position:sticky;top:var(--row);z-index:2;margin:var(--row) -8px 0 0}
 }
 @media (max-width:600px) and (orientation:portrait){#menu .sheet{--row:var(--safe-top)}}   /* a Menu that fills the screen: the same height as the header's buttons, which are 40px too */
@@ -31,6 +32,7 @@
   #insCtl .grid2{grid-template-columns:2fr 5fr}   /* Yes also carries the price */
   #hands{gap:4px}#hands.multi .hand{padding:8px 2px}
   .themes{grid-template-columns:1fr 1fr}
+  #menu .mtab{font-size:13px}#menu .tiles.three{grid-template-columns:1fr 1fr}
   .themes.five{grid-template-columns:repeat(6,1fr)}.themes.five .theme{grid-column:span 2}.themes.five .theme:nth-child(4){grid-column:2/span 2}
 }
 
@@ -82,4 +84,4 @@
 /* big monitors and big upright tablets: the same screen, larger */
 @media (min-width:1000px) and (min-height:1150px){#app{zoom:1.3}#menu{--z:1.15}}
 @media (min-width:1300px) and (min-height:1300px){#app{zoom:1.5}#menu{--z:1.3}#cel .box{zoom:1.35}}
-@media (min-width:1000px) and (min-height:1150px){#menu{zoom:var(--z);max-height:calc(100dvh/var(--z) - 2*var(--vgap))}#menu .sheet{max-height:calc(100dvh/var(--z) - 2*var(--vgap) - 4px)}}
+@media (min-width:1000px) and (min-height:1150px){#menu{zoom:var(--z);max-height:calc(100dvh/var(--z) - 2*var(--vgap))}#menu .sheet{height:min(720px,calc(100dvh/var(--z) - 2*var(--vgap) - 4px));max-height:none}}

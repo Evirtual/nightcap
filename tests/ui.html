@@ -510,9 +510,10 @@ function checkLayout(label) {
       checkLayout('results');
       ok(W.document.querySelectorAll('.badge.show').length === 4, 'four result badges');
       $('menuBtn').click(); await sleep(50);
+      $('mt-look').click();
       const r = rect(W.document.querySelector('#menu .sheet'));
       ok(r.top >= 0 && r.bottom <= W.innerHeight + 1 && r.left >= 0 && r.right <= W.innerWidth + 1, 'menu sheet fits the screen');
-      for (const b of W.document.querySelectorAll('.theme')) ok(inside(rect(b), r), 'theme swatch ' + b.dataset.theme + ' fits');
+      for (const b of W.document.querySelectorAll('.theme')) if (b.scrollIntoView({ block: 'nearest' }), true) ok(inside(rect(b), r), 'theme swatch ' + b.dataset.theme + ' fits');
       $('menuClose').click();
     });
   }
@@ -744,6 +745,52 @@ function checkLayout(label) {
     }
   });
 
+  await t('the Menu has four tabs on a phone, a tablet and a wide screen: they stay in reach, the panel keeps its size, nothing is cut, no type under 12px', async () => {
+    for (const [w, h] of [[375, 812], [320, 568], [280, 653], [820, 1180], [1280, 800], [844, 390]]) {
+      await open(w, h, fresh({ credit: 1234567.5, stake: 25, lastNet: -80000 }), true); $('menuBtn').click(); await sleep(30);
+      const s = $('menu').querySelector('.sheet'), at = `${w}x${h} `, tabs = [...$('menu').querySelectorAll('[role=tab]')], panels = () => [...$('menu').querySelectorAll('[role=tabpanel]')].filter(p => !p.hidden);
+      eq(tabs.map(b => b.textContent).join(), 'Play,Look,Rules,More', at + 'the tabs'); eq(panels().map(p => p.id).join(), 'tab-play', at + 'opens on Play');
+      const size = rect($('menu')).height;
+      for (const b of tabs) {
+        b.click(); await sleep(20); const n = at + b.textContent + ': ', p = panels();
+        ok(p.length === 1 && p[0].id === b.getAttribute('aria-controls') && b.getAttribute('aria-selected') === 'true', n + 'its page, alone');
+        ok(Math.abs(rect($('menu')).height - size) < 1, n + 'the Menu changes size'); ok(s.scrollWidth <= s.clientWidth + 1, n + `wider than the Menu: ${s.scrollWidth} in ${s.clientWidth}`);
+        for (const x of p[0].querySelectorAll('*')) {
+          if (!x.getClientRects().length || x.closest('.sample,svg') || ![...x.childNodes].some(c => c.nodeType === 3 && c.data.trim())) continue;
+          ok(parseFloat(W.getComputedStyle(x).fontSize) >= 12, n + 'small type: ' + x.textContent); ok(x.scrollWidth <= x.clientWidth + 1 || W.getComputedStyle(x).display === 'inline', n + 'cut: ' + x.textContent);
+        }
+        for (const x of p[0].querySelectorAll('button,a')) if (x.getClientRects().length) { const r = rect(x); ok(r.height >= 40 && r.width >= 40, n + 'too small to tap: ' + (x.textContent || x.id)); }
+        const H = [...p[0].querySelectorAll('h3')].filter(x => x.getClientRects().length); ok(H.length && H.every(x => /Bungee/.test(W.getComputedStyle(x).fontFamily)), n + 'headings');
+        s.scrollTop = 9999; await sleep(20); const r = rect(tabs[0]), T = W.document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); ok(tabs[0].contains(T), n + 'the tabs stay in reach when scrolled down');
+      }
+      for (const g of $('menu').querySelectorAll('#now,#visit')) { tabs[0].click(); const y = [...g.children].map(x => rect(x)); ok(y.every(x => Math.abs(x.height - y[0].height) < 1 && Math.abs(x.width - y[0].width) < 1), at + 'number tiles of one size');
+        for (const b of g.querySelectorAll('b')) ok(b.scrollWidth <= b.parentElement.clientWidth && rect(b).height < 26, at + 'a number on one line, inside its tile: ' + b.textContent); }
+    }
+  });
+  await t('the Menu\u2019s tabs work with the arrow keys, and it opens on Play at the top again', async () => {
+    await open(375, 812, fresh(), true); $('menuBtn').click(); $('mt-play').focus();
+    const go = k => W.document.activeElement.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })), on = () => W.document.activeElement.id;
+    go('ArrowRight'); eq(on(), 'mt-look'); go('ArrowLeft'); go('ArrowLeft'); eq(on(), 'mt-more', 'round the end'); go('Home'); eq(on(), 'mt-play'); go('End'); eq(on(), 'mt-more');
+    $('menuClose').click(); $('menuBtn').click(); ok(!$('tab-play').hidden && $('tab-more').hidden, 'on Play');
+  });
+  await t('Menu, Play: the table and this visit in numbers that add up, one round is "Round", and a result still being dealt out is not given away', async () => {
+    const tiles = id => Object.fromEntries([...$(id).children].map(x => [x.querySelector('small').textContent, x.querySelector('b').textContent])), look = () => { $('menuBtn').click(); const r = [tiles('now'), tiles('visit'), txt('nowWhat'), txt('nowMoon')]; $('menuClose').click(); return r; };
+    await open(375, 812, fresh({ lastBet: 10 }), true);
+    let [now, v, what] = look(); eq(now.Credit, '5,000.00'); eq(now['Moons lit'], '0 of 5'); eq([v.Rounds, v.Won, v.Lost, v.Pushes, v.Result].join(), '0,0,0,0,0.00', 'nothing played'); eq(what, 'Waiting for your bet');
+    W.__bj.stack(['TS', '9H', 'TD', '8C']); await key(' '); [now, v, what] = look();
+    eq(what, 'Your turn'); eq(now['On the table'], '10.00'); eq(now.Credit, '4,990.00'); eq(v.Rounds, '0', 'not over yet');
+    $('std').click(); ok(W.__bj.busy, 'the dealer is still playing'); [now, v, what] = look();
+    eq([what, now.Credit, now['Last result'], now['Moons lit'], v.Rounds].join('|'), 'The dealer is playing|4,990.00|\u2014|0 of 5|0', 'nothing given away'); ok(/You have 4,990\.00|Finish the hand/.test(txt('credNote')), txt('credNote'));
+    $('menuBtn').click(); await idle(); [now, v] = [tiles('now'), tiles('visit')]; eq([now.Credit, now['Last result'], now['Moons lit'], v.Round, v.Won, v.Result].join(), '5,010.00,+10.00,1 of 5,1,1,+10.00', 'an open Menu catches up'); ok(/4 more wins in a row for a full moon: up to 50\.00/.test(txt('nowMoon')), txt('nowMoon')); $('menuClose').click();
+    W.__bj.stack(['TS', '9H', '7D', 'TC']); await key(' '); $('std').click(); await idle();
+    W.__bj.stack(['TS', '9H', '9D', 'TC']); await key(' '); $('std').click(); await idle();
+    [now, v] = look(); eq([v.Rounds, v.Won, v.Lost, v.Push, v['Full moons'], v.Result].join(), '3,1,1,1,0,0.00', 'won, lost and push add up to the rounds');
+  });
+  await t('Menu: the sound switch and the speaker button are one setting', async () => {
+    await open(375, 812, fresh({ mute: true }), true); $('menuBtn').click(); const sw = () => $('sndSwitch').getAttribute('aria-checked');
+    eq(sw(), 'false', 'off'); $('sndSwitch').click(); eq(sw() + W.__bj.S.mute + $('muteBtn').getAttribute('aria-label'), 'truefalseSound on'); $('menuClose').click(); $('muteBtn').click(); eq(sw(), 'false', 'off again');
+  });
+
   await t('what moves in the game rests under the win screen and behind a full-screen Menu, and wakes again', async () => {
     await open(412, 923, fresh({ lastBet: 10, moon: { n: 4, min: 10 } }), true);
     const glow = () => W.getComputedStyle(W.document.querySelector('.ph'), '::after').animationPlayState;
@@ -776,7 +823,7 @@ function checkLayout(label) {
   await t('the Menu fills an upright phone and closes with its X, also after scrolling, and with Escape; wider and sideways it stays a panel', async () => {
     // scrolled to the end, the title row still holds the X, so no text runs under it
     const bar = (s, at) => {
-      s.scrollTop = 1e6; ok(s.scrollTop > 0, at + 'the Menu scrolls');
+      $('mt-rules').click(); s.scrollTop = 1e6; ok(s.scrollTop > 0, at + 'the Menu scrolls');
       const h = rect($('menuTitle')), x = rect($('menuClose')), b = rect(s);
       ok(Math.abs(h.top - b.top) < 1 && h.left <= b.left + .5 && h.right >= b.left + s.clientWidth - .5 && inside(x, h), at + 'the X stays inside the title row at the top: ' + JSON.stringify([x, h]));
     };

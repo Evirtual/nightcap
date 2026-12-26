@@ -226,7 +226,7 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
   #arc{max-width:520px}
   #msg{font-size:18px}
 }
-.ver{margin-top:14px;font-size:12px;opacity:.65}
+.ver{font-size:13px}
 /* card colour: its own choice, on top of whatever the table theme says */
 [data-card=purple]{--back:#4a1a66}[data-card=green]{--back:#0f4a31}[data-card=blue]{--back:#0d2852}[data-card=red]{--back:#6b1429}[data-card=grey]{--back:#2c313a}
 .themes.five{grid-template-columns:repeat(5,1fr);gap:6px}
@@ -234,7 +234,6 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 @supports (text-box:trim-both cap alphabetic){#panel div{padding:10px 8px 11px}#panel small{text-box:trim-both cap alphabetic;margin-bottom:10.5px}#panel b{text-box:trim-both cap alphabetic;overflow-x:clip;overflow-y:visible}}
 /* in each cell the label sits at the top and the amount at the bottom: an amount shrunk to fit keeps the same baseline and the same gap below */
 @supports (text-box:trim-both cap alphabetic){#panel>div{display:flex;flex-direction:column;justify-content:space-between}}
-.appname{font-weight:600;opacity:.85}.ver.appname+.ver{margin-top:2px}
 /* the title alone, as big as the room between the header buttons allows (at least 14px of space on each side), up to 24px */
 .top{container-type:inline-size}.brand{font-size:clamp(14px,calc((100cqw - 116px) / 5.84),24px)}
 /* the bet on the spot: its chips laid side by side (the fewest that make it), each with its value printed like the chips you pick from;
@@ -455,3 +454,38 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 @keyframes celUp{from{transform:translateY(14px);opacity:0}}
 @keyframes celPulse{40%{transform:scale(1.15)}}
 @media (prefers-reduced-motion:reduce){#cel.in,#cel.in *,#cel.pulse #celAmt{animation:none!important}}
+
+/* ---------- the Menu's parts, as in Velvet River: tabs, headings, labelled numbers (.tiles), label-and-text rows (.facts), setting rows ---------- */
+#menu{--line:color-mix(in srgb,var(--gold) 24%,transparent);--box:color-mix(in srgb,var(--tint) 6%,transparent);width:560px}
+#menu .sheet{height:min(720px,calc(100dvh - 2*var(--vgap) - 4px));font-size:15px;line-height:1.4}   /* one height for every tab, so the panel doesn't jump */
+#menu .mtabs{position:sticky;top:-18px;z-index:1;clear:both;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 -20px;padding:8px 12px;background:var(--rail);border-bottom:1px solid #f5c45133}
+#menu .mtab{height:40px;border-radius:10px;font:600 14px/1 Rubik;color:var(--dim);border:1px solid transparent}
+#menu .mtab:hover{color:var(--ink)}
+#menu .mtab[aria-selected=true]{color:var(--gold2);background:var(--deep);border-color:#f5c45188}
+#menu .mpanel{padding-bottom:4px}
+#menu h3{margin:24px 0 10px;font:400 15px/1.2 Bungee,sans-serif;letter-spacing:.02em;text-transform:none;color:var(--gold)}
+#menu :is(.mpanel>h3:first-child,.mpanel>div:first-child>h3){margin-top:18px}
+#menu .sheet p{margin:8px 0}
+#menu small{font:500 13px/1.25 Rubik;color:var(--dim)}
+#menu .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}#menu .tiles.three{grid-template-columns:repeat(3,1fr)}
+#menu .tiles>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:10px 6px;container-type:inline-size;border-radius:12px;background:var(--box);text-align:center}
+/* a number stays on one line: a long one (--n characters) in a narrow tile gets smaller instead */
+#menu .tiles b{--s:18px;font:700 18px/1.15 Rubik;font-size:min(var(--s),calc(100cqi/(var(--n,1)*.6)));font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}#menu .tiles.three b{--s:16px}
+#menu .tiles b.pos{color:var(--win)}#menu .tiles b.neg{color:var(--lose)}
+#menu .mcard{padding:12px;border-radius:14px;border:1px solid var(--line)}
+#menu .mcard .tiles{margin-top:12px}#menu .mcard p{margin:10px 2px 0}#menu .mcard>p:first-child{margin:0 2px 12px}
+#menu .mchead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px}#menu .mchead b{font:700 16px/1.2 Rubik}
+#menu .moons{flex:none;display:flex;gap:5px}#menu .moons i{width:14px;height:14px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--gold) 55%,transparent)}#menu .moons i.on{background:var(--gold)}
+#menu .facts{margin:0;padding:0 14px;border-radius:14px;border:1px solid var(--line)}
+#menu .facts>div{padding:11px 0}#menu .facts>div+div{border-top:1px solid var(--line)}
+#menu dt{font:600 15px/1.3 Rubik;color:var(--ink)}#menu dd{margin:3px 0 0;font-size:14px;color:var(--dim)}
+#menu .keyrows>div{display:flex;align-items:center;justify-content:space-between;gap:12px}#menu .keyrows dt{font-weight:500}#menu .keyrows dd{flex:none;margin:0}
+#menu .setrow{display:flex;align-items:center;justify-content:space-between;gap:12px}#menu .setrow>div{display:flex;flex-direction:column;gap:2px}#menu .setrow b{font:600 15px/1.3 Rubik}
+/* the switch is 28px to look at and 44px to tap */
+#menu .switch{position:relative;flex:none;width:52px;height:44px}
+#menu .switch::before{content:"";position:absolute;inset:8px 0;border-radius:14px;background:var(--deep);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gold) 45%,transparent)}
+#menu .switch i{position:absolute;left:4px;top:12px;width:20px;height:20px;border-radius:50%;background:var(--dim);transition:transform .15s}
+#menu .switch[aria-checked=true]::before{background:color-mix(in srgb,var(--gold) 40%,var(--deep));box-shadow:inset 0 0 0 1.5px var(--gold)}#menu .switch[aria-checked=true] i{transform:translateX(24px);background:var(--gold2)}
+/* two real cards on the felt: theme, back and colour as they will look */
+#menu .sample{display:grid;place-items:center;padding:16px 0;border-radius:14px;background:radial-gradient(90% 90% at 50% 40%,var(--f1) 0,var(--f2) 45%,var(--f3) 80%,var(--f4) 100%);box-shadow:inset 0 0 0 1.5px #f5c45199}
+#menu .sample .cards{--w:64px;--k:2;--step:74px}

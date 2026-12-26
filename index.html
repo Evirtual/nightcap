@@ -104,58 +104,109 @@
   <div class="sheet">
     <button class="close" id="menuClose" aria-label="Close">×</button>
     <h2 id="menuTitle">Menu</h2>
-    <h3>Table theme</h3>
-    <div class="themes" role="group" aria-label="Table theme">
-      <button class="theme" data-theme="midnight" aria-pressed="true"><i></i>Midnight</button>
-      <button class="theme" data-theme="emerald" aria-pressed="false"><i></i>Emerald</button>
-      <button class="theme" data-theme="ruby" aria-pressed="false"><i></i>Ruby</button>
-      <button class="theme" data-theme="graphite" aria-pressed="false"><i></i>Graphite</button>
+    <div class="mtabs" role="tablist" aria-label="Menu sections">
+      <button class="mtab" id="mt-play" role="tab" data-tab="play" aria-controls="tab-play" aria-selected="true">Play</button>
+      <button class="mtab" id="mt-look" role="tab" data-tab="look" aria-controls="tab-look" aria-selected="false" tabindex="-1">Look</button>
+      <button class="mtab" id="mt-rules" role="tab" data-tab="rules" aria-controls="tab-rules" aria-selected="false" tabindex="-1">Rules</button>
+      <button class="mtab" id="mt-more" role="tab" data-tab="more" aria-controls="tab-more" aria-selected="false" tabindex="-1">More</button>
     </div>
-    <h3>Card backs</h3>
-    <div class="themes" role="group" aria-label="Card backs">
-      <button class="theme backopt" data-back="lattice" aria-pressed="true"><i class="mini"></i>Lattice</button>
-      <button class="theme backopt" data-back="stripes" aria-pressed="false"><i class="mini"></i>Stripes</button>
-      <button class="theme backopt" data-back="dots" aria-pressed="false"><i class="mini"></i>Dots</button>
-      <button class="theme backopt" data-back="moon" aria-pressed="false"><i class="mini"></i>Moon</button>
-    </div>
-    <h3>Card colour</h3>
-    <div class="themes five" role="group" aria-label="Card colour">
-      <button class="theme cardopt" data-card="purple" aria-pressed="false"><i class="mini"></i>Purple</button>
-      <button class="theme cardopt" data-card="green" aria-pressed="false"><i class="mini"></i>Green</button>
-      <button class="theme cardopt" data-card="blue" aria-pressed="true"><i class="mini"></i>Blue</button>
-      <button class="theme cardopt" data-card="red" aria-pressed="false"><i class="mini"></i>Red</button>
-      <button class="theme cardopt" data-card="grey" aria-pressed="false"><i class="mini"></i>Grey</button>
-    </div>
-    <h3>Credit</h3>
-    <p id="credNote"></p>
-    <button class="side credbtn" id="credReset">Reset credit to 5,000</button>
-    <div id="credConfirm" hidden>
-      <p id="credAsk"></p>
-      <div class="grid2"><button class="side" id="credNo">Cancel</button><button class="side go" id="credYes">Reset</button></div>
-    </div>
-    <h3>Rules</h3>
-    <ul>
-      <li>6 decks, shuffled. The shoe is reshuffled when the cut card comes out, about 75% of the way through.</li>
-      <li>Dealer stands on all 17s, soft 17 too.</li>
-      <li>With an Ace or a 10-value card up, the dealer checks for Blackjack before you play. If the dealer has it, the hand ends at once and you lose only your bet.</li>
-      <li>Blackjack pays 3 to 2.</li>
-      <li>Insurance is offered when the dealer shows an Ace. It costs half your bet and pays 2 to 1 if the dealer has Blackjack.</li>
-      <li>Double on any first two cards, also after a split. You get one card.</li>
-      <li>Split any two cards of the same value (a 10 and a King count), up to 4 hands.</li>
-      <li>Split Aces get one card each and can't be split again.</li>
-      <li>21 on a split hand counts as 21, not Blackjack.</li>
-      <li>Table limit 1 to 10,000 per bet, and never more than your credit.</li>
-      <li><b>Moon meter:</b> every round you finish ahead lights one moon. A round you lose clears the meter; a push leaves it as it is. Five in a row is a full moon: it pays a bonus of 5× the smallest bet in that streak, then the meter starts again.</li>
-      <li>The moon bonus tips the game a little your way: with perfect basic strategy it pays back about 5% more than you bet over time. Without it the house would keep about 0.4%.</li>
-    </ul>
-    <div class="keys">
-    <h3>Keys</h3>
-    <p><kbd>Space</kbd> or <kbd>Enter</kbd> deal (an empty bet repeats your last one) · <kbd>H</kbd> hit · <kbd>S</kbd> stand · <kbd>D</kbd> double · <kbd>P</kbd> split · <kbd>Y</kbd>/<kbd>N</kbd> insurance · <kbd>M</kbd> sound</p>
-    </div>
-    <h3>Free play</h3>
-    <p>Credits are free, have no cash value and can't be bought or paid out. They are kept on this device only. A hand in progress is saved too, so a reload carries on where you left off.</p>
-    <p>Sounds by Kenney (kenney.nl), CC0.</p>
-    <p class="ver appname">Nightcap</p><p class="ver" id="ver"></p>
+    <section class="mpanel" id="tab-play" role="tabpanel" aria-labelledby="mt-play">
+      <h3>Right now</h3>
+      <div class="mcard">
+        <div class="mchead"><b id="nowWhat"></b><span class="moons" id="nowMoons" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
+        <div class="tiles" id="now"></div>
+        <p id="nowMoon"></p>
+      </div>
+      <h3>This visit</h3>
+      <div class="tiles three" id="visit"></div>
+      <p>Counted since you opened the game. A round with several hands counts once, by its total. The result includes full moon bonuses.</p>
+      <h3>Settings</h3>
+      <div class="facts">
+        <div class="setrow"><div id="sndName"><b>Sound</b><small>Cards, chips and wins</small></div><button class="switch" id="sndSwitch" role="switch" aria-checked="true" aria-labelledby="sndName"><i></i></button></div>
+      </div>
+      <h3>Credit</h3>
+      <p id="credNote"></p>
+      <button class="side credbtn" id="credReset">Reset credit to 5,000</button>
+      <div id="credConfirm" hidden>
+        <p id="credAsk"></p>
+        <div class="grid2"><button class="side" id="credNo">Cancel</button><button class="side go" id="credYes">Reset</button></div>
+      </div>
+    </section>
+    <section class="mpanel" id="tab-look" role="tabpanel" aria-labelledby="mt-look" hidden>
+      <h3>Your table</h3>
+      <div class="sample" id="sample" aria-hidden="true"><div class="cards"></div></div>
+      <h3>Table theme</h3>
+      <div class="themes" role="group" aria-label="Table theme">
+        <button class="theme" data-theme="midnight" aria-pressed="true"><i></i>Midnight</button>
+        <button class="theme" data-theme="emerald" aria-pressed="false"><i></i>Emerald</button>
+        <button class="theme" data-theme="ruby" aria-pressed="false"><i></i>Ruby</button>
+        <button class="theme" data-theme="graphite" aria-pressed="false"><i></i>Graphite</button>
+      </div>
+      <h3>Card backs</h3>
+      <div class="themes" role="group" aria-label="Card backs">
+        <button class="theme backopt" data-back="lattice" aria-pressed="true"><i class="mini"></i>Lattice</button>
+        <button class="theme backopt" data-back="stripes" aria-pressed="false"><i class="mini"></i>Stripes</button>
+        <button class="theme backopt" data-back="dots" aria-pressed="false"><i class="mini"></i>Dots</button>
+        <button class="theme backopt" data-back="moon" aria-pressed="false"><i class="mini"></i>Moon</button>
+      </div>
+      <h3>Card colour</h3>
+      <div class="themes five" role="group" aria-label="Card colour">
+        <button class="theme cardopt" data-card="purple" aria-pressed="false"><i class="mini"></i>Purple</button>
+        <button class="theme cardopt" data-card="green" aria-pressed="false"><i class="mini"></i>Green</button>
+        <button class="theme cardopt" data-card="blue" aria-pressed="true"><i class="mini"></i>Blue</button>
+        <button class="theme cardopt" data-card="red" aria-pressed="false"><i class="mini"></i>Red</button>
+        <button class="theme cardopt" data-card="grey" aria-pressed="false"><i class="mini"></i>Grey</button>
+      </div>
+    </section>
+    <section class="mpanel" id="tab-rules" role="tabpanel" aria-labelledby="mt-rules" hidden>
+      <h3>What it pays</h3>
+      <div class="tiles three">
+        <div><b>3 to 2</b><small>Blackjack</small></div>
+        <div><b>2 to 1</b><small>Insurance</small></div>
+        <div><b>5× bet</b><small>Full moon</small></div>
+      </div>
+      <h3>The dealer</h3>
+      <dl class="facts">
+        <div><dt>Stands on 17</dt><dd>On all 17s, soft 17 too.</dd></div>
+        <div><dt>Checks for Blackjack</dt><dd>With an Ace or a 10-value card up, before you play. If the dealer has it, the hand ends at once and you lose only your bet.</dd></div>
+        <div><dt>6 decks</dt><dd>Shuffled. The shoe is reshuffled when the cut card comes out, about 75% of the way through.</dd></div>
+      </dl>
+      <h3>Your moves</h3>
+      <dl class="facts">
+        <div><dt>Bet</dt><dd>1 to 10,000, and never more than your credit.</dd></div>
+        <div><dt>Double</dt><dd>On any first two cards, also after a split. You get one card.</dd></div>
+        <div><dt>Split</dt><dd>Any two cards of the same value (a 10 and a King count), up to 4 hands. 21 on a split hand counts as 21, not Blackjack.</dd></div>
+        <div><dt>Split Aces</dt><dd>Get one card each and can't be split again.</dd></div>
+        <div><dt>Insurance</dt><dd>Offered when the dealer shows an Ace. It costs half your bet and pays 2 to 1 if the dealer has Blackjack.</dd></div>
+      </dl>
+      <h3>Moon meter</h3>
+      <dl class="facts">
+        <div><dt>Lighting moons</dt><dd>Every round you finish ahead lights one moon. A round you lose clears the meter; a push leaves it as it is.</dd></div>
+        <div><dt>Full moon</dt><dd>Five in a row pays a bonus of 5× the smallest bet in that streak, then the meter starts again.</dd></div>
+        <div><dt>The odds</dt><dd>The moon bonus tips the game a little your way: with perfect basic strategy it pays back about 5% more than you bet over time. Without it the house would keep about 0.4%.</dd></div>
+      </dl>
+    </section>
+    <section class="mpanel" id="tab-more" role="tabpanel" aria-labelledby="mt-more" hidden>
+      <div class="keys">
+        <h3>Keys</h3>
+        <dl class="facts keyrows">
+          <div><dt>Deal, or repeat your last bet</dt><dd><kbd>Space</kbd> <kbd>Enter</kbd></dd></div>
+          <div><dt>Hit</dt><dd><kbd>H</kbd></dd></div>
+          <div><dt>Stand</dt><dd><kbd>S</kbd></dd></div>
+          <div><dt>Double</dt><dd><kbd>D</kbd></dd></div>
+          <div><dt>Split</dt><dd><kbd>P</kbd></dd></div>
+          <div><dt>Insurance: yes, no</dt><dd><kbd>Y</kbd> <kbd>N</kbd></dd></div>
+          <div><dt>Sound</dt><dd><kbd>M</kbd></dd></div>
+        </dl>
+      </div>
+      <h3>Good to know</h3>
+      <dl class="facts">
+        <div><dt>Free play</dt><dd>Credits are free, have no cash value and can't be bought or paid out.</dd></div>
+        <div><dt>Saved here</dt><dd>Credits are kept on this device only. A hand in progress is saved too, so a reload carries on where you left off.</dd></div>
+        <div><dt>Sounds</dt><dd>By Kenney (kenney.nl), CC0.</dd></div>
+        <div><dt class="appname">Nightcap</dt><dd class="ver" id="ver"></dd></div>
+      </dl>
+    </section>
   </div>
 </dialog>
 

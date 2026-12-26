@@ -12,6 +12,8 @@ const rng = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); ret
 
 // ---------- state + storage ----------
 let S = { credit: START, stake: 0, lastBet: 0, lastNet: null, mute: false, theme: 'midnight', back: 'lattice', moon: { n: 0, min: null }, shoe: null, round: null };
+// this visit's rounds, shown in the Menu and not saved; seen is what the player has seen of them while a result is still being dealt out
+let visit = { rounds: 0, won: 0, lost: 0, push: 0, moons: 0, net: 0 }, seen = visit;
 let busy = false, pendingPay = 0, revealing = false, saveFailed = false, fast = false, note = '';
 function load() {
   let s = null;
@@ -469,6 +471,7 @@ function renderMute() {
   b.setAttribute('aria-label', S.mute ? 'Sound off' : 'Sound on');
   b.title = (S.mute ? 'Sound off' : 'Sound on') + ' (M)';
   b.setAttribute('aria-pressed', String(!S.mute));
+  $('sndSwitch').setAttribute('aria-checked', String(!S.mute));
 }
 
 // ---------- actions ----------
@@ -525,6 +528,9 @@ function creditRound(st) {
   st.moonBefore = S.moon && S.moon.n > 0 ? S.moon.n : 0;
   const m = E.moonStep(S.moon, st);
   S.moon = m.meter; st.moonBonus = m.bonus; st.moonFull = m.full;
+  seen = visit;
+  const how = st.net > 0.004 ? 'won' : st.net < -0.004 ? 'lost' : 'push';
+  visit = { ...visit, rounds: visit.rounds + 1, [how]: visit[how] + 1, moons: visit.moons + (m.full ? 1 : 0), net: r2(visit.net + st.net + m.bonus) };
   const pay = r2(st.paid + m.bonus);
   S.credit = r2(S.credit + pay); st.credited = true; S.lastNet = r2(st.net + m.bonus);
   return pay;
@@ -545,6 +551,7 @@ function after(kind) {
     busy = false; pendingPay = 0;
     const done = revealing; revealing = false;
     refreshInfo(true); renderUI(); message();
+    if ($('menu').open) { renderCreditMenu(); renderNow(); }   // it was opened while the cards were still moving
     if (done) {
       if (st.moonFull) soon(() => fullMoon({ title: 'Full moon!', line: '5 rounds in a row', amount: st.moonBonus, rc: '#ffe39a', coins: 60, ms: 1600,
         grad: 'linear-gradient(#ffffff,#fff3c4 45%,#ffd24a 80%,#b07a10)', shadow: 'drop-shadow(0 4px 0 #4a3204) drop-shadow(0 0 26px #ffe39aaa)',
@@ -575,9 +582,47 @@ function renderCreditMenu(confirming = false) {
   $('credReset').disabled = playing || busy;
   $('credNote').textContent = playing
     ? `Finish the hand first: ${fmt(S.round.staked)} is on the table.`
-    : `You have ${fmt(S.credit)}. Credits are free; resetting sets them to ${fmt(START)} and clears the moon meter.`;
+    : `You have ${fmt(S.credit - pendingPay)}. Credits are free; resetting sets them to ${fmt(START)} and clears the moon meter.`;
   $('credAsk').textContent = `Set your credit from ${fmt(S.credit)} to ${fmt(START)}?` + (S.stake ? ` Your bet of ${fmt(S.stake)} is cleared too.` : '');
 }
+
+// ---------- the Menu ----------
+const tile = (v, name, cls = '') => `<div><b class="${cls}" style="--n:${String(v).length}">${v}</b><small>${name}</small></div>`;
+const many = (n, one, more = one + 's') => n === 1 ? one : more;
+const tone = x => x > 0.004 ? 'pos' : x < -0.004 ? 'neg' : '';
+// the game as the table shows it: a result still being dealt out isn't given away here
+function renderNow() {
+  const st = S.round, done = st && st.phase === 'done' && !revealing, v = revealing ? seen : visit;
+  const m = revealing ? st.moonBefore : done && st.moonFull ? R.moonPhases : S.moon ? S.moon.n : 0;
+  $('nowWhat').textContent = revealing ? 'The dealer is playing' : !st ? 'Waiting for your bet' : done ? 'Round over' : st.phase === 'insurance' ? 'Insurance?'
+    : st.hands.length > 1 ? `Your turn: hand ${st.active + 1} of ${st.hands.length}` : 'Your turn';
+  const res = (!st || done) && S.lastNet != null ? S.lastNet : null;
+  $('now').innerHTML = tile(fmt(S.credit - pendingPay), 'Credit') + tile(fmt(st ? st.staked : S.stake), st && !done ? 'On the table' : 'Bet')
+    + tile(res == null ? '\u2014' : sfmt(res), 'Last result', res == null ? '' : tone(res)) + tile(`${m} of ${R.moonPhases}`, 'Moons lit');
+  [...$('nowMoons').children].forEach((x, i) => x.classList.toggle('on', i < m));
+  const left = R.moonPhases - m;
+  $('nowMoon').textContent = m >= R.moonPhases ? 'Full moon! The meter starts again with your next round.'
+    : m > 0 && !revealing && S.moon.min ? `${left} more ${many(left, 'win')} in a row for a full moon: up to ${fmt(S.moon.min * R.moonPays)}, less if you bet smaller.`
+    : m > 0 ? `${left} more ${many(left, 'win')} in a row for a full moon.` : `${left} wins in a row make a full moon and pay a bonus.`;
+  $('visit').innerHTML = tile(v.rounds, many(v.rounds, 'Round')) + tile(v.won, 'Won') + tile(v.lost, 'Lost') + tile(v.push, many(v.push, 'Push', 'Pushes')) + tile(v.moons, many(v.moons, 'Full moon'))
+    + tile(sfmt(v.net), 'Result', tone(v.net));
+}
+const mtabs = [...document.querySelectorAll('.mtab')];
+// the two cards of the Look tab exist only while it shows
+const sample = on => $('sample').firstElementChild.replaceChildren(...on ? [slotEl('AS', 0), slotEl('', 1)] : []);
+function showTab(id, focus) {
+  sample(id === 'look');
+  for (const b of mtabs) { const on = b.dataset.tab === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; $('tab-' + b.dataset.tab).hidden = !on; if (on && focus) b.focus(); }
+  document.querySelector('#menu .sheet').scrollTop = 0;
+}
+mtabs.forEach((b, i) => {
+  b.onclick = () => showTab(b.dataset.tab);
+  b.onkeydown = e => {
+    const k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: mtabs.length - 1 }[e.key];
+    if (k == null) return;
+    e.preventDefault(); showTab(mtabs[(k + mtabs.length) % mtabs.length].dataset.tab, true);
+  };
+});
 
 // ---------- wiring ----------
 chips.forEach(b => b.addEventListener('click', () => addChip(+b.dataset.v)));
@@ -632,8 +677,9 @@ function setBack(p) { if (!BACKS.includes(p)) return; S.back = p; save(); applyT
 for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
 const toggleMute = () => { S.mute = !S.mute; save(); renderMute(); };
 $('muteBtn').onclick = toggleMute;
-$('menuBtn').onclick = () => { renderCreditMenu(); $('menu').showModal(); statusBar(); };
-$('menu').addEventListener('close', () => statusBar());
+$('sndSwitch').onclick = () => toggleMute();
+$('menuBtn').onclick = () => { renderCreditMenu(); renderNow(); showTab('play'); $('menu').showModal(); statusBar(); };
+$('menu').addEventListener('close', () => { sample(false); statusBar(); });
 FULL.addEventListener('change', () => statusBar());   // turned over while the Menu is open
 $('credReset').onclick = () => { if (!inRound()) { renderCreditMenu(true); $('credYes').focus(); } };
 $('credNo').onclick = () => renderCreditMenu();
