@@ -242,7 +242,7 @@ function dealerMood() {
   return st.net > 0.004 ? 'sad' : st.net < -0.004 ? 'happy' : 'meh';
 }
 // the blink: .276 s of every 4.6 s (css), started from here so that no animation runs in the svg between blinks
-setInterval(() => { const d = $('dav'); if (!d || document.hidden) return; d.classList.add('blink'); setTimeout(() => d.classList.remove('blink'), 300); }, 4600);
+setInterval(() => { const d = $('dav'); if (!d || document.hidden || $('app').matches('.rest')) return; d.classList.add('blink'); setTimeout(() => d.classList.remove('blink'), 300); }, 4600);
 function renderDealer() {
   const d = $('dav'); if (!d) return;
   if (!d.firstChild) d.innerHTML = DFACE;
@@ -452,6 +452,7 @@ function renderMoon() {
   box.dataset.n = n;
   box.classList.toggle('full', !revealing && !!(done && st.moonFull));
   [...box.querySelectorAll('.ph')].forEach((p, i) => { p.classList.toggle('on', i < n); p.classList.toggle('pop', i < n && i >= was && !RM.matches); });
+  if (m.n === R.moonPhases - 1) coinsAhead();
   const pays = R.moonPays;
   let text;
   if (!revealing && done && st.moonFull) text = `Full moon! ${sfmt(st.moonBonus)}`;
@@ -471,7 +472,10 @@ function renderMute() {
 }
 
 // ---------- actions ----------
-const inRound = () => S.round && S.round.phase !== 'done';
+let waiting = false;   // a win screen is about to open: no bet and no deal in that one frame
+const inRound = () => S.round && (S.round.phase !== 'done' || waiting);
+// after the next frame is on the screen
+function soon(f) { if (fast) return f(); waiting = true; requestAnimationFrame(() => setTimeout(() => { waiting = false; f(); }, 0)); }
 function clearTable() { if (S.round && S.round.phase === 'done') { S.shoe = S.round.shoe; S.round = null; renderTable(false); } }
 function addChip(v) {
   if (busy || inRound()) return;
@@ -542,9 +546,9 @@ function after(kind) {
     const done = revealing; revealing = false;
     refreshInfo(true); renderUI(); message();
     if (done) {
-      if (st.moonFull) fullMoon({ title: 'Full moon!', line: '5 rounds in a row', amount: st.moonBonus, rc: '#ffe39a', coins: 60, ms: 1600,
+      if (st.moonFull) soon(() => fullMoon({ title: 'Full moon!', line: '5 rounds in a row', amount: st.moonBonus, rc: '#ffe39a', coins: 60, ms: 1600,
         grad: 'linear-gradient(#ffffff,#fff3c4 45%,#ffd24a 80%,#b07a10)', shadow: 'drop-shadow(0 4px 0 #4a3204) drop-shadow(0 0 26px #ffe39aaa)',
-        art: MOON_ART, sub: ['bonus added to your credit', `this round ${sfmt(st.net + st.moonBonus)} in all`], sound: () => play('bj', .9) });
+        art: MOON_ART, sub: ['bonus added to your credit', `this round ${sfmt(st.net + st.moonBonus)} in all`], sound: () => play('bj', .9) }));
       else if (st.hands.some(h => h.result === 'blackjack')) play('bj', .8);
       else if (st.net > 0.004) { play('win', .28); setTimeout(() => play('chip', .35), 200); }   // chips land with the last note
     }
@@ -590,9 +594,18 @@ $('reset').onclick = resetCredit;
 const THEMES = ['midnight', 'emerald', 'ruby', 'graphite'], BACKS = ['lattice', 'stripes', 'dots', 'moon'];
 // the colour of the card backs, chosen apart from the table theme
 const CARDS = ['purple', 'green', 'blue', 'red', 'grey'], CARD_OF = { velvet: 'purple', emerald: 'green', midnight: 'blue', ruby: 'red', graphite: 'grey' };
+// what moves in the game rests while something covers all of it: a win screen, or the Menu on an upright phone.
+// Not at once: pausing in the same frame as the win screen opens made that frame longer
+let restT = 0;
+function cover() {
+  clearTimeout(restT);
+  if ($('cel') && !$('cel').hidden || $('menu').open && FULL.matches) restT = setTimeout(() => $('app').classList.add('rest'), 350);
+  else $('app').classList.remove('rest');
+}
 // the phone's status bar: the colour at the top of the page, darker while the Menu dims the page, black while a celebration covers it,
 // so the two meet without a seam
 function statusBar(c) {
+  cover();
   if (!c && $('cel') && !$('cel').hidden) c = '#000000';   // the Menu's close event can arrive after a celebration has opened
   if (!c) {
     const v = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim(), menu = $('menu').open;
@@ -674,23 +687,16 @@ function celebrate(o) {
   const W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr;
   const N = !o.coins || CEL_FAST() ? 0 : calm ? 12 : o.coins;
   const coins = Array.from({ length: N }, () => ({ x: Math.random() * W, y: calm ? Math.random() * H : -Math.random() * H * 1.2, vx: (Math.random() - .5) * 2 * dpr, vy: (2 + Math.random() * 4) * dpr, r: (8 + Math.random() * 8) * dpr, a: Math.random() * 6.28, va: .05 + Math.random() * .15 }));
-  // each coin is drawn once, at twice the size, into a small canvas of its own; a frame only copies those
-  // (a gradient and three paths per coin per frame were most of the celebration's script time)
-  const SS = 2;
-  for (const c of coins) {
-    const h = c.r + 2 * dpr, s = c.sp = document.createElement('canvas'), x = s.getContext('2d');
-    s.width = s.height = Math.ceil(2 * h * SS); c.h = s.width / SS / 2;
-    x.setTransform(SS, 0, 0, SS, c.h * SS, c.h * SS);
-    const g = x.createRadialGradient(-c.r * .3, -c.r * .3, c.r * .1, 0, 0, c.r); g.addColorStop(0, '#fff6b8'); g.addColorStop(.5, '#ffc21a'); g.addColorStop(1, '#a85a00');
-    x.fillStyle = g; x.beginPath(); x.arc(0, 0, c.r, 0, 6.283); x.fill(); x.strokeStyle = '#7a3f00'; x.lineWidth = 1.5 * dpr; x.stroke();
-    x.beginPath(); x.arc(0, 0, c.r * .62, 0, 6.283); x.strokeStyle = '#ffe58a'; x.lineWidth = 1.2 * dpr; x.stroke();
-  }
+  for (const c of coins) Object.assign(c, coinPic(c.r, dpr));
   let alive = true;
-  const draw = () => {
+  let prevT = 0;
+  const draw = now => {
     if (!alive) return;
+    // moved by time: the same speed on a 60, 90 or 120 Hz screen, the one it has at 60 (a long stall counts as at most 3 frames)
+    const dt = prevT && now ? Math.min(3, (now - prevT) / (1000 / 60)) : 1; prevT = now || 0;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
     for (const c of coins) {
-      if (!calm) { c.vy += .12 * dpr; c.x += c.vx; c.y += c.vy; c.a += c.va; if (c.y - c.r > H) { c.y = -c.r * 2; c.vy = (2 + Math.random() * 3) * dpr; c.x = Math.random() * W; } }
+      if (!calm) { c.vy += .12 * dpr * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.a += c.va * dt; if (c.y - c.r > H) { c.y = -c.r * 2; c.vy = (2 + Math.random() * 3) * dpr; c.x = Math.random() * W; } }
       ctx.setTransform(Math.abs(Math.cos(c.a)) * .9 + .1, 0, 0, 1, c.x, c.y); ctx.drawImage(c.sp, -c.h, -c.h, 2 * c.h, 2 * c.h);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -718,6 +724,30 @@ function celebrate(o) {
     const key = e => { if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); tap(); } };
     cel.onclick = tap; addEventListener('keydown', key, true);
   });
+}
+// a coin of the rain is drawn once for its size (to half a pixel), at twice the size, into a small canvas; a frame only copies those
+const COINS = new Map();
+function coinPic(r, dpr) {
+  r = Math.round(r * 2) / 2;
+  const key = r + '|' + dpr, had = COINS.get(key);
+  if (had) return had;
+  const SS = 2, sp = document.createElement('canvas'), x = sp.getContext('2d');
+  sp.width = sp.height = Math.ceil(2 * (r + 2 * dpr) * SS);
+  const h = sp.width / SS / 2, o = { sp, h };
+  x.setTransform(SS, 0, 0, SS, h * SS, h * SS);
+  const g = x.createRadialGradient(-r * .3, -r * .3, r * .1, 0, 0, r); g.addColorStop(0, '#fff6b8'); g.addColorStop(.5, '#ffc21a'); g.addColorStop(1, '#a85a00');
+  x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, 6.283); x.fill(); x.strokeStyle = '#7a3f00'; x.lineWidth = 1.5 * dpr; x.stroke();
+  x.beginPath(); x.arc(0, 0, r * .62, 0, 6.283); x.strokeStyle = '#ffe58a'; x.lineWidth = 1.2 * dpr; x.stroke();
+  COINS.set(key, o);
+  return o;
+}
+// four moons lit: the next win may be the full moon, so its coins are drawn now, one per idle moment
+function coinsAhead() {
+  if (coinsAhead.done) return;
+  coinsAhead.done = true;
+  const dpr = Math.min(2, devicePixelRatio || 1), idle = window.requestIdleCallback || setTimeout; let r = 8 * dpr;
+  const go = () => { coinPic(r, dpr); r += .5; if (r <= 16 * dpr) idle(go); };
+  idle(go);
 }
 // the words of an element, counted per line they sit on
 function celRows(x) {

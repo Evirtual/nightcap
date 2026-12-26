@@ -43,7 +43,7 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .brand svg{position:absolute;right:calc(100% + .4em);top:50%;transform:translateY(-50%);width:.82em;height:.82em;color:var(--gold)}
 
 /* table */
-#table{flex:1;position:relative;display:grid;grid-template-rows:auto 1fr auto;padding:10px 10px 14px;
+#table{flex:1;position:relative;isolation:isolate;display:grid;grid-template-rows:auto 1fr auto;padding:10px 10px 14px;
   border-radius:18px 18px 46% 46%/18px 18px 16% 16%;
   background:radial-gradient(90% 70% at 50% 40%,var(--f1) 0,var(--f2) 45%,var(--f3) 80%,var(--f4) 100%);
   box-shadow:inset 0 0 0 2px #f5c45199,inset 0 0 0 7px var(--rail),inset 0 0 0 8px #f5c45144,inset 0 0 60px #0008,0 8px 28px #0009}
@@ -66,8 +66,14 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .ph.on{background:var(--gold);border-color:var(--gold);box-shadow:inset calc(var(--s)*var(--o)) 0 0 0 var(--f2),0 0 8px #f5c45166}
 .ph.pop{animation:pop .5s cubic-bezier(.3,1.7,.5,1)}
 @keyframes pop{from{transform:scale(.4)}}
-#moon.full .ph{box-shadow:0 0 12px #ffe39acc;animation:glow 1.1s ease-in-out infinite alternate}
-@keyframes glow{to{box-shadow:0 0 22px #ffe39a,0 0 4px #fff}}
+/* the full moon's glow: its weak and its strong end each drawn once, fading into each other. The layers exist only while it is full:
+   on every moon they made the first small win's longest frame four times as long. They lie behind the moons (z-index, inside the isolated table) */
+#moon.full .ph{display:grid;border-width:0;box-shadow:none}
+#moon.full .ph::before,#moon.full .ph::after{content:"";grid-area:1/1;z-index:-1;border-radius:50%}
+#moon.full .ph::before{box-shadow:0 0 12px #ffe39acc;animation:glowoff 1.1s ease-in-out infinite alternate}
+#moon.full .ph::after{box-shadow:0 0 22px #ffe39a,0 0 4px #fff;opacity:0;animation:glowon 1.1s ease-in-out infinite alternate}
+@keyframes glowoff{to{opacity:0}}@keyframes glowon{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#moon.full .ph::before,#moon.full .ph::after{animation:none}}
 #moonTxt{font:600 11px/1 Rubik;letter-spacing:.06em;color:color-mix(in srgb,var(--tint) 80%,transparent);white-space:nowrap}
 #moon.full #moonTxt{color:var(--gold2)}
 #arc{width:100%;max-width:440px;height:clamp(44px,calc(9*var(--vh)),84px);display:block}
@@ -409,6 +415,8 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 #cel{position:fixed;inset:0;padding:var(--bar-top) var(--safe-side) var(--bar-bottom);z-index:80;display:grid;place-items:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
   background:radial-gradient(60% 50% at 50% 45%,#2a0a1ce6,#000000f2)}
 #cel[hidden]{display:none}
+/* what can't be seen rests: the game under a win screen, and behind a Menu that fills the screen */
+#app.rest :is(.ph,.look),#app.rest .ph::before,#app.rest .ph::after{animation-play-state:paused!important}
 /* rays and coins fade out at both ends: into black under the status bar, into the navigation bar's fixed colour at the bottom */
 #cel::before,#cel::after{content:"";position:absolute;left:0;right:0;z-index:1;pointer-events:none}
 #cel::before{top:0;height:min(90px,14vh);background:linear-gradient(#000,transparent)}

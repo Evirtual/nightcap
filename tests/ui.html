@@ -744,6 +744,19 @@ function checkLayout(label) {
     }
   });
 
+  await t('what moves in the game rests under the win screen and behind a full-screen Menu, and wakes again', async () => {
+    await open(412, 923, fresh({ lastBet: 10, moon: { n: 4, min: 10 } }), true);
+    const glow = () => W.getComputedStyle(W.document.querySelector('.ph'), '::after').animationPlayState;
+    const shut = async () => { for (let i = 0; !$('cel').hidden; i++) { ok(i < 60, 'taps never close it'); $('cel').click(); await sleep(100); } };
+    const full = async () => { W.__bj.stack(['TS', '9H', 'TD', '8C']); await key(' '); $('std').click(); for (let i = 0; $('cel').hidden; i++) { ok(i < 200, 'no win screen'); await sleep(30); } };
+    await full(); eq(glow(), 'running', 'nothing pauses in the frame the win screen opens in'); await sleep(500); eq(glow(), 'paused', 'the glow rests under it');
+    await shut(); eq(glow(), 'running', 'it glows again');
+    $('menuBtn').click(); await sleep(500); eq(glow(), 'paused', 'it rests behind the Menu');
+    $('menuClose').click(); await sleep(50); eq(glow(), 'running', 'and glows when the Menu closes');
+    await open(1280, 800, fresh({ lastBet: 10, moon: { n: 4, min: 10 } }), true); await full(); await shut();
+    $('menuBtn').click(); await sleep(500); eq(glow(), 'running', 'on a wide screen the table stays in sight beside the Menu, so it goes on');
+  });
+
   await t('a full moon that lands while the Menu is open waits for it: nothing starts behind the Menu, and a tap then closes it', async () => {
     await open(412, 923, fresh({ lastBet: 10, moon: { n: 4, min: 10 } }), true);
     W.__bj.stack(['TS', '9H', 'TD', '8C']);
