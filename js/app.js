@@ -542,13 +542,18 @@ function after(kind) {
     const done = revealing; revealing = false;
     refreshInfo(true); renderUI(); message();
     if (done) {
-      if (st.moonFull) celebrate({ title: 'Full moon!', line: '5 rounds in a row', amount: st.moonBonus, rc: '#ffe39a', coins: 60, ms: 1600,
+      if (st.moonFull) fullMoon({ title: 'Full moon!', line: '5 rounds in a row', amount: st.moonBonus, rc: '#ffe39a', coins: 60, ms: 1600,
         grad: 'linear-gradient(#ffffff,#fff3c4 45%,#ffd24a 80%,#b07a10)', shadow: 'drop-shadow(0 4px 0 #4a3204) drop-shadow(0 0 26px #ffe39aaa)',
         art: MOON_ART, sub: ['bonus added to your credit', `this round ${sfmt(st.net + st.moonBonus)} in all`], sound: () => play('bj', .9) });
       else if (st.hands.some(h => h.result === 'blackjack')) play('bj', .8);
       else if (st.net > 0.004) { play('win', .28); setTimeout(() => play('chip', .35), 200); }   // chips land with the last note
     }
   }, t);
+}
+// the full moon waits for an open Menu to close: it would start behind it, unseen
+function fullMoon(o) {
+  if (!$('menu').open) return celebrate(o);
+  $('menu').addEventListener('close', () => celebrate(o), { once: true });
 }
 // back to 5,000 free credits; never while a hand is in play, because its stake is already out of the credit
 function doReset() {

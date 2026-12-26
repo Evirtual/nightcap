@@ -744,6 +744,22 @@ function checkLayout(label) {
     }
   });
 
+  await t('a full moon that lands while the Menu is open waits for it: nothing starts behind the Menu, and a tap then closes it', async () => {
+    await open(412, 923, fresh({ lastBet: 10, moon: { n: 4, min: 10 } }), true);
+    W.__bj.stack(['TS', '9H', 'TD', '8C']);
+    await key(' '); eq(W.__bj.S.round.phase, 'player', 'the hand is dealt');
+    $('std').click(); ok(W.__bj.busy, 'the dealer is still turning the card');
+    $('menuBtn').click(); ok($('menu').open, 'the Menu opens meanwhile');
+    for (let i = 0; W.__bj.busy; i++) { ok(i < 200, 'still busy'); await sleep(30); }
+    await sleep(300);
+    ok(W.__bj.S.round.moonFull, 'it is a full moon'); eq(txt('vCredit'), '5,060.00', 'credit: 10.00 won and a bonus of 50.00');
+    ok($('menu').open && $('cel').hidden, 'nothing starts behind the Menu');
+    $('menuClose').click(); await sleep(300);
+    ok(!$('cel').hidden, 'it starts when the Menu closes'); eq(W.document.querySelector('meta[name=theme-color]').content, '#000000', 'with the black status bar');
+    for (let i = 0; !$('cel').hidden; i++) { ok(i < 60, 'taps never close it'); $('cel').click(); await sleep(100); }
+    eq(txt('celAmt'), '+50.00', 'the bonus');
+  });
+
   await t('the Menu fills an upright phone and closes with its X, also after scrolling, and with Escape; wider and sideways it stays a panel', async () => {
     // scrolled to the end, the title row still holds the X, so no text runs under it
     const bar = (s, at) => {
