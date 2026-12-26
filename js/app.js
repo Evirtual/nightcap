@@ -623,6 +623,7 @@ mtabs.forEach((b, i) => {
     e.preventDefault(); showTab(mtabs[(k + mtabs.length) % mtabs.length].dataset.tab, true);
   };
 });
+$('getApp').hidden = !!window.Capacitor;   // the Android app doesn't offer itself
 
 // ---------- wiring ----------
 chips.forEach(b => b.addEventListener('click', () => addChip(+b.dataset.v)));

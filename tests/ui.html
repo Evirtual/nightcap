@@ -790,6 +790,12 @@ function checkLayout(label) {
     await open(375, 812, fresh({ mute: true }), true); $('menuBtn').click(); const sw = () => $('sndSwitch').getAttribute('aria-checked');
     eq(sw(), 'false', 'off'); $('sndSwitch').click(); eq(sw() + W.__bj.S.mute + $('muteBtn').getAttribute('aria-label'), 'truefalseSound on'); $('menuClose').click(); $('muteBtn').click(); eq(sw(), 'false', 'off again');
   });
+  await t('Menu, More: the website offers the Android test app; the app itself does not', async () => {
+    await open(375, 812, fresh(), true); $('menuBtn').click(); $('mt-more').click(); await sleep(20);
+    const a = $('getApk'), r = rect(a); eq(a.href, 'https://arcade.edgarasneverdauskas.com/apk/nightcap.apk'); eq(a.textContent, 'Download the test app (about 4 MB)'); ok(a.hasAttribute('download') && r.height >= 40 && r.bottom < 812, 'a button in sight');
+    const src = await (await fetch('../js/app.js')).text(), line = src.split('\n').find(l => l.includes("$('getApp').hidden"));
+    ok(line, 'the line that hides it'); W.Capacitor = {}; W.eval('(($) => {' + line + '\n})(i => document.getElementById(i))'); eq(a.getClientRects().length, 0, 'hidden in the app');
+  });
 
   await t('what moves in the game rests under the win screen and behind a full-screen Menu, and wakes again', async () => {
     await open(412, 923, fresh({ lastBet: 10, moon: { n: 4, min: 10 } }), true);
