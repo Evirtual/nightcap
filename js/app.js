@@ -648,10 +648,29 @@ function cover() {
   if ($('cel') && !$('cel').hidden || $('menu').open && FULL.matches) restT = setTimeout(() => $('app').classList.add('rest'), 350);
   else $('app').classList.remove('rest');
 }
+// the phone's back gesture on the website goes one step back in the game: what is open owns one history entry, so back closes it
+// and the page stays. The Android app asks for each step itself (app/native.js)
+const backHere = () => !!(history.state && history.state.over);
+function backStep() {
+  if (window.Capacitor || backStep.leaving) return;
+  const open = $('menu').open || !!$('cel') && !$('cel').hidden;
+  if (open && !backHere()) history.pushState({ over: 1 }, '');
+  else if (!open && backHere()) { backStep.leaving = true; history.back(); }   // closed another way, or left over from before a reload
+}
+addEventListener('popstate', () => {
+  if (backStep.leaving || backHere()) { backStep.leaving = false; backStep(); return; }
+  if ($('menu').open) { if (!askClosed()) $('menu').close(); } else if ($('cel') && !$('cel').hidden) $('cel').shut();
+  backStep();
+});
+// the reset question is a step of its own: back and Escape close it first, then the Menu
+function askClosed() {
+  if (!$('credYes').getClientRects().length) return false;
+  renderCreditMenu(); $('credReset').focus(); return true;
+}
 // the phone's status bar: the colour at the top of the page, darker while the Menu dims the page, black while a celebration covers it,
 // so the two meet without a seam
 function statusBar(c) {
-  cover();
+  cover(); backStep();
   if (!c && $('cel') && !$('cel').hidden) c = '#000000';   // the Menu's close event can arrive after a celebration has opened
   if (!c) {
     const v = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim(), menu = $('menu').open;
@@ -680,6 +699,7 @@ const toggleMute = () => { S.mute = !S.mute; save(); renderMute(); };
 $('muteBtn').onclick = toggleMute;
 $('sndSwitch').onclick = () => toggleMute();
 $('menuBtn').onclick = () => { renderCreditMenu(); renderNow(); showTab('play'); $('menu').showModal(); statusBar(); };
+$('menu').addEventListener('cancel', e => { if (e.target === $('menu') && askClosed()) e.preventDefault(); });
 $('menu').addEventListener('close', () => { sample(false); statusBar(); });
 FULL.addEventListener('change', () => statusBar());   // turned over while the Menu is open
 $('credReset').onclick = () => { if (!inRound()) { renderCreditMenu(true); $('credYes').focus(); } };
@@ -766,8 +786,9 @@ function celebrate(o) {
     const tap = () => {
       if (counting) { rate = Math.max(rate, (1 - pos) / 600); return; }
       if (!CEL_FAST() && performance.now() - shownAt < 700) return;   // the result stays up a moment before a tap can close it
-      alive = false; cel.hidden = true; statusBar(); cel.onclick = null; removeEventListener('keydown', key, true); done();
+      cel.shut();
     };
+    cel.shut = () => { alive = false; cel.hidden = true; statusBar(); cel.onclick = null; removeEventListener('keydown', key, true); done(); };
     const key = e => { if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); tap(); } };
     cel.onclick = tap; addEventListener('keydown', key, true);
   });

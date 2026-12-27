@@ -35,6 +35,9 @@ const fresh = (over = {}) => JSON.stringify({ v: 1, credit: 5000, stake: 0, last
 async function open(w, h, saved = fresh(), animate = false) {
   frame.style.width = w + 'px'; frame.style.height = h + 'px';
   frame.style.transform = `scale(${Math.min(1, 320 / w, 460 / h)})`;
+  // a Menu closed a moment ago is still taking its step back; a page loaded into the middle of that would never arrive
+  const closing = () => W && W.history.state && W.history.state.over && !$('menu').open && $('cel').hidden;
+  for (let i = 0; closing() && i < 100; i++) await sleep(10);
   if (saved !== null) localStorage.setItem(KEY, saved);
   await new Promise(r => { frame.onload = r; frame.src = '../index.html?test&t=' + Date.now(); });
   W = frame.contentWindow; errors = [];
@@ -824,6 +827,28 @@ function checkLayout(label) {
     ok(!$('cel').hidden, 'it starts when the Menu closes'); eq(W.document.querySelector('meta[name=theme-color]').content, '#000000', 'with the black status bar');
     for (let i = 0; !$('cel').hidden; i++) { ok(i < 60, 'taps never close it'); $('cel').click(); await sleep(100); }
     eq(txt('celAmt'), '+50.00', 'the bonus');
+  });
+
+  await t('back goes one step back on the website: the reset question, then the Menu, then a win screen; the page is left only after that', async () => {
+    const H = () => !!(W.history.state && W.history.state.over), back = async () => { W.history.back(); await sleep(150); }, asks = () => !$('credConfirm').hidden;
+    await open(412, 923, fresh({ lastBet: 10, moon: { n: 4, min: 10 } }), true); const doc = W.document; ok(!H(), 'the table has no step to go back');
+    $('menuBtn').click(); ok(H(), 'an open Menu is a step'); $('credReset').click(); ok(asks(), 'the question');
+    await back(); ok($('menu').open && !asks(), 'back closes the question, not the Menu'); await back(); ok(!$('menu').open && !H(), 'back closes the Menu');
+    $('menuBtn').click(); $('menuClose').click(); await sleep(150); ok(!H(), 'closed with its X: its step is gone');
+    $('menuBtn').click(); $('menuClose').click(); $('menuBtn').click(); await sleep(150); ok($('menu').open && H(), 'closed and opened again at once: it stays open'); await back(); ok(!$('menu').open, 'and back closes it');
+    W.__bj.stack(['TS', '9H', 'TD', '8C']); await key(' '); $('std').click(); for (let i = 0; $('cel').hidden; i++) { ok(i < 200, 'no full moon'); await sleep(30); }
+    ok(H(), 'the win screen is a step'); await back(); ok($('cel').hidden && !H(), 'back closes the win screen, also while it counts'); await idle();
+    eq(txt('vCredit'), '5,060.00', 'the bonus is there'); ok(W.document === doc, 'still the same page');
+    $('menuBtn').click(); await new Promise(r => { frame.onload = r; W.location.reload(); }); W = frame.contentWindow; await W.document.fonts.ready; await sleep(200); ok(!$('menu').open && !H(), 'a reload with the Menu open leaves no empty step');
+  });
+  await t('back in the Android app: the question, the Menu and the win screen close first, then the app is left with the hand as it was', async () => {
+    await open(412, 923, fresh({ lastBet: 10 }), true); const calls = [];
+    W.Capacitor = { isNativePlatform: () => true, addListener: (p, n, f) => { calls.push(n); W.androidBack = f; }, nativePromise: (p, m) => calls.push(m) };
+    W.eval(await (await fetch('../app/native.js')).text()); eq(calls.join(), 'backButton', 'it listens'); const back = async () => { W.androidBack(); await sleep(60); };
+    $('menuBtn').click(); $('credReset').click(); await back(); ok($('menu').open && $('credConfirm').hidden, 'the question first'); await back(); ok(!$('menu').open, 'then the Menu'); eq(calls.length, 1, 'still in the app');
+    W.__bj.celebrate({ title: 'Full moon!', amount: 50, ms: 100 }); for (let i = 0; !$('cel').hidden; i++) { ok(i < 40, 'back never closes the win screen'); await back(); await sleep(100); } eq(calls.length, 1, 'still in the app');
+    W.__bj.stack(['TS', '9H', '5D', '8C']); await key(' '); await back(); eq(calls.join(), 'backButton,minimizeApp', 'nothing open: the app is left');
+    const hand = () => JSON.stringify([W.__bj.S.round.hands, W.__bj.S.round.dealer, W.__bj.S.credit]), was = hand(); await open(412, 923, null); eq(hand(), was, 'opened again: the same hand and credit'); eq(W.__bj.S.round.phase, 'player');
   });
 
   await t('the Menu fills an upright phone and closes with its X, also after scrolling, and with Escape; wider and sideways it stays a panel', async () => {
