@@ -226,7 +226,6 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
   #arc{max-width:520px}
   #msg{font-size:18px}
 }
-.ver{font-size:13px}
 /* card colour: its own choice, on top of whatever the table theme says */
 [data-card=purple]{--back:#4a1a66}[data-card=green]{--back:#0f4a31}[data-card=blue]{--back:#0d2852}[data-card=red]{--back:#6b1429}[data-card=grey]{--back:#2c313a}
 .themes.five{grid-template-columns:repeat(5,1fr);gap:6px}
@@ -487,6 +486,8 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 #menu .switch i{position:absolute;left:4px;top:12px;width:20px;height:20px;border-radius:50%;background:var(--dim);transition:transform .15s}
 #menu .switch[aria-checked=true]::before{background:color-mix(in srgb,var(--gold) 40%,var(--deep));box-shadow:inset 0 0 0 1.5px var(--gold)}#menu .switch[aria-checked=true] i{transform:translateX(24px);background:var(--gold2)}
 #menu a.side{display:grid;place-items:center;min-height:48px;height:auto;padding:6px 12px;line-height:1.25;letter-spacing:0;text-align:center;text-wrap:balance;text-decoration:none}
+/* the name and version end every tab */
+#menu .about{display:grid;gap:2px;margin-top:20px;text-align:center;font:500 13px/1.35 Rubik;color:var(--dim)}#menu .about b{font-weight:600}
 /* two real cards on the felt: theme, back and colour as they will look */
 #menu .sample{display:grid;place-items:center;padding:16px 0;border-radius:14px;background:radial-gradient(90% 90% at 50% 40%,var(--f1) 0,var(--f2) 45%,var(--f3) 80%,var(--f4) 100%);box-shadow:inset 0 0 0 1.5px #f5c45199}
 #menu .sample .cards{--w:64px;--k:2;--step:74px}

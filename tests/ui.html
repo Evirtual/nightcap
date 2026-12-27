@@ -770,6 +770,21 @@ function checkLayout(label) {
         for (const b of g.querySelectorAll('b')) ok(b.scrollWidth <= b.parentElement.clientWidth && rect(b).height < 26, at + 'a number on one line, inside its tile: ' + b.textContent); }
     }
   });
+  await t('the game\u2019s name and version end every Menu tab, upright and sideways: centred, readable, under the content, covering nothing', async () => {
+    for (const [w, h] of [[375, 812], [320, 568], [820, 1180], [844, 390], [568, 320]]) {
+      await open(w, h); for (let i = 0; !txt('ver') && i < 100; i++) await sleep(20);
+      $('menuBtn').click(); const s = $('menu').querySelector('.sheet'), v = $('ver'), box = v.parentElement;
+      for (const b of $('menu').querySelectorAll('[role=tab]')) {
+        b.click(); s.scrollTop = 1e6; await sleep(20); const at = `${w}x${h} ${b.textContent}: `, r = rect(v), S = rect(s), last = [...$('menu').querySelectorAll('[role=tabpanel]')].find(p => !p.hidden);
+        ok(/^Version/.test(txt('ver')) && /Nightcap/.test(box.textContent), at + 'the words: ' + box.textContent);
+        ok(r.height > 0 && r.top >= rect(b).bottom && r.bottom <= S.bottom - 4 && r.left >= S.left && r.right <= S.right, at + 'in sight at the end');
+        ok(v.contains(W.document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)), at + 'nothing over it');
+        ok(rect(box).top >= rect(last).bottom, at + 'below the content'); ok(Math.abs((r.left + r.right) / 2 - (S.left + s.clientLeft + s.clientWidth / 2)) <= 1, at + 'in the middle');
+        ok(parseFloat(W.getComputedStyle(v).fontSize) >= 12 && W.getComputedStyle(v).opacity === '1', at + 'readable');
+        if (s.scrollHeight > s.clientHeight + 60) { s.scrollTop = 0; ok(rect(v).top > r.top + 50, at + 'it scrolls with the content'); }
+      }
+    }
+  });
   await t('the Menu\u2019s tabs work with the arrow keys, and it opens on Play at the top again', async () => {
     await open(375, 812, fresh(), true); $('menuBtn').click(); $('mt-play').focus();
     const go = k => W.document.activeElement.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })), on = () => W.document.activeElement.id;
