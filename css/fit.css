@@ -20,7 +20,7 @@
 
 @media (max-width:600px) and (orientation:portrait),(orientation:landscape) and (max-height:720px){
   #menu .sheet{--row:10px;padding-top:0}   /* --row: where the 40px row with the title and the X starts */
-  #menuTitle{position:sticky;top:0;z-index:1;margin:0 -20px;padding:var(--row) 20px 6px;line-height:40px;background:var(--rail)}
+  #menuTitle{position:sticky;top:0;z-index:1;box-sizing:border-box;--cy:calc(var(--row) + 20px);--h:calc(var(--row) + 46px);margin:0 -20px;background:var(--rail)}#menuTitle span{left:20px}
   #menu .mtabs{top:calc(var(--row) + 46px)}
   #menu .close{position:sticky;top:var(--row);z-index:2;margin:var(--row) -8px 0 0}
 }
@@ -66,10 +66,10 @@
   #panel small{margin:0;flex:none}#panel b{flex:1;text-align:right;font-size:clamp(13px,calc(2.7*var(--vh)),17px)}
   /* the six chips in two rows of three */
   .chips{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-evenly;gap:clamp(6px,calc(2*var(--vh)),14px) 8px}
-  .chip{width:clamp(42px,calc(12.5*var(--vh)),68px);font-size:clamp(12px,calc(3.4*var(--vh)),18px)}
-  .ctl{gap:clamp(8px,calc(2.6*var(--vh)),20px)}.dealrow{gap:10px}.deal{--d:clamp(58px,calc(16*var(--vh)),92px);font-size:clamp(14px,calc(3.6*var(--vh)),20px)}.side{height:clamp(42px,calc(11*var(--vh)),48px)}
-  .grid2{gap:clamp(8px,calc(2.2*var(--vh)),12px)}.act{height:clamp(48px,calc(15*var(--vh)),76px);font-size:clamp(14px,calc(3.6*var(--vh)),19px)}#playCtl .act{gap:7px}.act .ic{width:clamp(20px,calc(5*var(--vh)),28px)}
-  .wide{height:clamp(52px,calc(15*var(--vh)),72px);font-size:clamp(16px,calc(4*var(--vh)),21px)}
+  .chip{width:clamp(42px,calc(12.5*var(--vh)),68px);font-size:calc(clamp(12px,calc(3.4*var(--vh)),18px)/var(--tb,1))}
+  .ctl{gap:clamp(8px,calc(2.6*var(--vh)),20px)}.dealrow{gap:10px}.deal{--d:clamp(58px,calc(16*var(--vh)),92px);font-size:calc(clamp(14px,calc(3.6*var(--vh)),20px)/var(--tb,1))}.side{height:clamp(42px,calc(11*var(--vh)),48px)}
+  .grid2{gap:clamp(8px,calc(2.2*var(--vh)),12px)}.act{height:clamp(48px,calc(15*var(--vh)),76px);font-size:calc(clamp(14px,calc(3.6*var(--vh)),19px)/var(--tb,1))}#playCtl .act{gap:7px}.act .ic{width:clamp(20px,calc(5*var(--vh)),28px)}
+  .wide{height:clamp(52px,calc(15*var(--vh)),72px);font-size:calc(clamp(16px,calc(4*var(--vh)),21px)/var(--tb,1))}
   /* the felt */
   #dealer{padding-top:calc(var(--fw)*38/44*.25)}#dCards{margin-top:2px}
   #arc{height:clamp(28px,calc(8.8*var(--vh)),66px)}#msg{height:clamp(24px,calc(6.4*var(--vh)),34px)}#moon{margin-top:4px}.ph{--s:clamp(11px,calc(2.6*var(--vh)),17px)}
@@ -77,7 +77,7 @@
   #insCtl .grid2{grid-template-columns:3fr 5fr}   /* Yes also carries the price */
   /* the full moon */
   #cel .box{padding:6px 18px;transform:none}#cel .art{width:min(84px,calc(20*var(--vh)));height:min(84px,calc(20*var(--vh)));margin-bottom:2px}
-  #celTitle{font-size:min(11vw,calc(17*var(--vh)),72px)}#celLine{margin-top:calc(1.5*var(--vh));font-size:clamp(13px,calc(4*var(--vh)),18px)}#celAmt{margin-top:calc(1.5*var(--vh));font-size:min(11vw,calc(15*var(--vh)),72px)}
+  #celTitle{font-size:calc(min(11vw,calc(17*var(--vh)),72px)/var(--tb,1))}#celLine{margin-top:calc(1.5*var(--vh));font-size:clamp(13px,calc(4*var(--vh)),18px)}#celAmt{margin-top:calc(1.5*var(--vh));font-size:calc(min(11vw,calc(15*var(--vh)),72px)/var(--tb,1))}
   #celSub{margin-top:calc(1.5*var(--vh));font-size:13px;line-height:1.3}#cel .hint{margin-top:calc(2.5*var(--vh))}
 }
 
@@ -85,3 +85,16 @@
 @media (min-width:1000px) and (min-height:1150px){#app{zoom:1.3}#menu{--z:1.15}}
 @media (min-width:1300px) and (min-height:1300px){#app{zoom:1.5}#menu{--z:1.3}#cel .box{zoom:1.35}}
 @media (min-width:1000px) and (min-height:1150px){#menu{zoom:var(--z);max-height:calc(100dvh/var(--z) - 2*var(--vgap))}#menu .sheet{height:min(720px,calc(100dvh/var(--z) - 2*var(--vgap) - 4px));max-height:none}}
+
+/* ---------- text in the middle of its label, whatever the phone's text size ----------
+   Android's text size setting scales fonts and line heights in px, but not boxes: so no line height in px here, and where the browser can,
+   the middle is measured from the capitals instead of the line. */
+@supports (text-box:trim-both cap alphabetic){
+  .sheet h2 span,.amt,#dbox .dname,.ring>span,.side,.deal,.wide,.act:not(:has(.lbl)),.mtab,.sheet .close,.chip,.court .pip,.badge,#msg span,.brand>span,.hinfo>.hbet,#menu .tiles :is(b,small),#menu .mchead b,#menu .keyrows dt{text-box:trim-both cap alphabetic}
+  .sheet .close{padding-bottom:.1em}   /* a × hangs a little lower than a capital */
+  .amt,#dbox .dname,#menu a.side,.pile .chip,.ring .row .chip,.court .pip{display:block;align-content:center;text-align:center}
+  #playCtl .act .lbl{display:block;text-box:trim-both cap alphabetic}
+  .badge{padding-block:calc(5px + .14em)}#hands.multi .badge{padding-block:calc(4px + .15em)}
+  .hinfo>.hbet{overflow:visible clip;overflow-clip-margin:.3em}#hands.multi .hbet{padding-block:calc(2px + .15em)}
+  #menu .tiles>div{gap:12px}#menu .mchead{min-height:19px}
+}

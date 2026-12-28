@@ -152,6 +152,8 @@ const FULL = matchMedia('(max-width:600px) and (orientation:portrait)');   // an
 const SIDE = matchMedia('(orientation:landscape) and (max-height:720px)');   // table on the right, buttons on the left (css/fit.css)
 function layout() {
   const app = $('app'), root = document.documentElement, side = SIDE.matches, cs = getComputedStyle(app);
+  const ts = $('textsize').getBoundingClientRect().height / 100 || 1;   // the phone's text size (css/app.css says what it is for)
+  root.style.setProperty('--ts', ts); root.style.setProperty('--tb', Math.max(1, ts));
   // the height between the phone's bars (all of it when there are none): the short-screen rules in the css go by that
   const gap = parseFloat(getComputedStyle(root).getPropertyValue('--safe-gap')) || 0, zoom = app.getBoundingClientRect().width / app.offsetWidth || 1;
   const free = innerHeight - (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) - 2 * gap) * zoom;
