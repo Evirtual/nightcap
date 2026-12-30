@@ -142,8 +142,8 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .court .pip{inset:22% 29%;border:calc(var(--w)*.025) solid #c9952e;border-radius:calc(var(--w)*.06);background:linear-gradient(#fff6dc,#f4dfae);font:400 calc(var(--w)*.32/var(--ts,1))/1 Bungee,sans-serif}
 
 /* your hands: the cards, and in front of them the total, the chips you bet and what they are worth.
-   The table is round at your side: --lift keeps the outer hands on it (js/app.js) */
-#player{min-height:calc(var(--cw)*1.4 + 24px + var(--bs)*1.35);justify-content:center;margin-bottom:var(--lift,0px)}
+   The table is round at your side: your hands stand higher the wider they reach, so all of them is on it (js/app.js) */
+#player{min-height:calc(var(--cw)*1.4 + 24px + var(--bs)*1.35);justify-content:center}
 #hands{width:100%;display:flex;justify-content:center;gap:8px;--pcw:var(--cw);--bs:max(20px,calc(var(--pcw)*.36))}
 #player{--bs:max(20px,calc(var(--cw)*.36))}
 .hand{position:relative;flex:0 1 auto;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px;border-radius:14px}

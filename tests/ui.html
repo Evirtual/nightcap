@@ -33,7 +33,7 @@ const eq = (a, b, m) => { if (a !== b) throw new Error(`${m}: got ${JSON.stringi
 const fresh = (over = {}) => JSON.stringify({ v: 1, credit: 5000, stake: 0, lastBet: 0, lastNet: null, mute: true, shoe: null, round: null, ...over });
 
 // Android's text size setting multiplies every font size and every line height in px, but no box. ui.html?text=85 runs every test that way
-const TEXT = +new URLSearchParams(location.search).get('text') || 100;
+const TEXT = +new URLSearchParams(location.search).get('text') || 100, READ = 12 * Math.min(1, TEXT / 100) - .01;   // READ: the smallest type; smaller only where the phone asks for smaller text
 function scaleText(k) {
   const go = rules => { for (const r of rules) {
     const s = r.style;
@@ -564,6 +564,22 @@ function checkLayout(label) {
     W.__bj.stack(['8S', '6H', '8D', 'TC', '2H']); press(' '); ok(W.__bj.busy, 'dealing'); press('h'); ok(!W.__bj.busy, 'H during the deal ends the moving'); eq(W.__bj.S.round.hands[0].cards.length, 2, 'and takes no card');
     press('h'); eq(W.__bj.S.round.hands[0].cards.length, 3, 'the next H does');
   });
+  await t('an amount shows when its chips land: a bet, the deal, a double, a split and insurance', async () => {
+    const press = k => W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true })), shown = () => [...W.document.querySelectorAll('.hbet')].filter(e => W.getComputedStyle(e).visibility === 'visible').map(e => e.textContent).join();
+    await open(412, 915, fresh(), true); W.document.querySelector('.chip[data-v="100"]').click();
+    eq(txt('vBet'), '100.00', 'the panel says it at once'); eq(W.document.querySelector('.amt').textContent, '', 'no amount before the chip'); await sleep(400); eq(W.document.querySelector('.amt').textContent, '100.00', 'and when it lies there');
+    for (const [cards, k, before, after] of [['5S 6H 6D TC 2H 9S', 'd', '100.00', '200.00'], ['8S 6H 8D TC 3H', 'p', '100.00', '100.00,100.00']]) {
+      await open(412, 915, fresh({ lastBet: 100 }), true); W.__bj.stack(cards.split(' ')); press(' '); eq(shown(), '', 'dealing: no amount yet'); press(' '); eq(shown(), '100.00', 'dealt');
+      press(k); eq(shown(), before, k + ': not yet'); press(' '); eq(shown(), after, k + ': with its chips');
+    }
+    await open(412, 915, fresh({ lastBet: 100 }), true); W.__bj.stack(['TS', 'AH', '8D', '5C']); press(' '); press(' '); press('y'); const b = W.document.querySelector('#ins b');
+    eq(W.getComputedStyle(b).visibility, 'hidden', 'insurance: not yet'); press(' '); eq(W.getComputedStyle(b).visibility + b.textContent, 'visible50.00', 'insurance: with its chips');
+  });
+  await t('the dealer\u2019s cards keep a gap to the table\u2019s edge where there is felt to spare', async () => {
+    for (const [w, h] of [[320, 568], [360, 780], [412, 915], [915, 412], [1280, 720]]) { await open(w, h, fresh({ lastBet: 100 })); W.__bj.stack(['TS', '9H', '8D', 'KC']); await key(' ');
+      const T = rect($('table')), rim = parseFloat(W.getComputedStyle($('table')).borderTopWidth), gap = rect(W.document.querySelector('#dCards .slot')).top - T.top - rim, m = rect(W.document.querySelector('.phases')).top - rect(W.document.querySelector('#dCards .slot')).bottom;
+      ok(gap >= (w === 412 ? 12 : h > 720 ? 9 : 4), `${w}x${h}: ${gap.toFixed(1)}px above the cards`); ok(m >= 3, `${w}x${h}: ${m.toFixed(1)}px down to the moons`); }
+  });
   await t('reduced motion: everything is in its place at once', async () => {
     await open(412, 915, fresh({ lastBet: 230 })); W.__bj.stack(['TS', '9H', 'KD', '8C']); await key(' '); eq($('fly').childElementCount, 0, 'nothing flies');
     ok(!W.document.getAnimations().some(a => a.effect.target && a.effect.target.closest('#table')), 'nothing on the table moves'); await key('s'); eq(num(txt('vCredit')), 5230, 'the credit at once');
@@ -857,7 +873,7 @@ function checkLayout(label) {
         ok(Math.abs(rect($('menu')).height - size) < 1, n + 'the Menu changes size'); ok(s.scrollWidth <= s.clientWidth + 1, n + `wider than the Menu: ${s.scrollWidth} in ${s.clientWidth}`);
         for (const x of p[0].querySelectorAll('*')) {
           if (!x.getClientRects().length || x.closest('.sample,svg') || ![...x.childNodes].some(c => c.nodeType === 3 && c.data.trim())) continue;
-          ok(parseFloat(W.getComputedStyle(x).fontSize) >= 12, n + 'small type: ' + x.textContent); ok(x.scrollWidth <= x.clientWidth + 1 || W.getComputedStyle(x).display === 'inline', n + 'cut: ' + x.textContent);
+          ok(parseFloat(W.getComputedStyle(x).fontSize) >= READ, n + 'small type: ' + x.textContent); ok(x.scrollWidth <= x.clientWidth + 1 || W.getComputedStyle(x).display === 'inline', n + 'cut: ' + x.textContent);
         }
         for (const x of p[0].querySelectorAll('button,a')) if (x.getClientRects().length) { const r = rect(x); ok(r.height >= 40 && r.width >= 40, n + 'too small to tap: ' + (x.textContent || x.id)); }
         const H = [...p[0].querySelectorAll('h3')].filter(x => x.getClientRects().length); ok(H.length && H.every(x => /Bungee/.test(W.getComputedStyle(x).fontFamily)), n + 'headings');
@@ -877,7 +893,7 @@ function checkLayout(label) {
         ok(r.height > 0 && r.top >= rect(b).bottom && r.bottom <= S.bottom - 4 && r.left >= S.left && r.right <= S.right, at + 'in sight at the end');
         ok(v.contains(W.document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)), at + 'nothing over it');
         ok(rect(box).top >= rect(last).bottom, at + 'below the content'); ok(Math.abs((r.left + r.right) / 2 - (S.left + s.clientLeft + s.clientWidth / 2)) <= 1, at + 'in the middle');
-        ok(parseFloat(W.getComputedStyle(v).fontSize) >= 12 && W.getComputedStyle(v).opacity === '1', at + 'readable');
+        ok(parseFloat(W.getComputedStyle(v).fontSize) >= READ && W.getComputedStyle(v).opacity === '1', at + 'readable');
         if (s.scrollHeight > s.clientHeight + 60) { s.scrollTop = 0; ok(rect(v).top > r.top + 50, at + 'it scrolls with the content'); }
       }
     }

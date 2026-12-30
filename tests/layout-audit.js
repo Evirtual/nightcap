@@ -50,10 +50,11 @@ function layoutFaults(W) {
   const ring = el('.ring'); if (ring) { for (const c of ring.querySelectorAll('.chip')) if (!inn(R(c), R(ring), 1)) { bad.push('a chip sticks out of the bet spot'); break; } say(!hit(R(ring), R(el('.amt'))), 'the bet chips cover the amount'); }
   // cards you can read
   for (const c of all('.slot')) { const w = c.offsetWidth; if (w < (hands.length > 2 && c.closest('.hand') ? 34 : 44)) { bad.push(`cards only ${w}px wide`); break; } }
-  // text that fits, at a size you can read
-  for (const e of all('#panel b,.hbet,#panel small')) { say(e.scrollWidth <= e.clientWidth + 1, `"${e.textContent}" is cut off`); say(parseFloat(W.getComputedStyle(e).fontSize) >= 9, `"${e.textContent}" is tiny`); }
+  // text that fits, at a size you can read; a phone set to smaller text gets smaller text
+  const less = Math.min(1, parseFloat(W.getComputedStyle(root).getPropertyValue('--ts')) || 1);
+  for (const e of all('#panel b,.hbet,#panel small')) { say(e.scrollWidth <= e.clientWidth + 1, `"${e.textContent}" is cut off`); say(parseFloat(W.getComputedStyle(e).fontSize) >= 9 * less - .01, `"${e.textContent}" is tiny`); }
   const m = el('#msg span'), ms = parseFloat(W.getComputedStyle(m).fontSize);
-  say(R(m).width <= R(el('#msg')).width, `message "${m.textContent}" is cut off`); say(ms >= 11, `message "${m.textContent}" is tiny (${ms}px)`);
+  say(R(m).width <= R(el('#msg')).width, `message "${m.textContent}" is cut off`); say(ms >= 11 * less - .01, `message "${m.textContent}" is tiny (${ms}px)`);
   // buttons
   const btns = all('.top button,.ctl:not(.off) button').filter(seen);
   for (const b of btns) { const r = R(b), chip = b.classList.contains('chip'), min = 40, t = b.querySelector('.lbl') || b, name = b.id || 'chip ' + b.textContent;
