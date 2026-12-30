@@ -40,17 +40,18 @@
 
   <div id="dbox"><span class="dname" aria-hidden="true">Dealer</span><div id="dav" aria-hidden="true" data-mood="idle"></div><b class="tot" id="dTot" aria-label="Dealer total"></b></div>
   <main id="table">
+    <div id="tray" aria-hidden="true"></div><div id="shoe" aria-hidden="true"></div>
     <section class="zone" id="dealer">
       <h2 class="vh">Dealer</h2>
       <div class="cards" id="dCards"></div>
     </section>
     <div class="mid">
-      <div id="moon" role="img"><div class="phases"><i class="ph"></i><i class="ph"></i><i class="ph"></i><i class="ph"></i><i class="ph"></i></div><small id="moonTxt"></small></div>
-      <svg id="arc" viewBox="0 0 360 74" aria-label="Blackjack pays 3 to 2. Dealer stands on all 17s. Insurance pays 2 to 1.">
+      <div id="moon" role="img"><div class="phases"><i class="ph"></i><i class="ph"></i><i class="ph"></i><i class="ph"></i><i class="ph"></i></div></div>
+      <div class="print"><svg id="arc" viewBox="0 0 360 74" aria-label="Blackjack pays 3 to 2. Dealer stands on all 17s. Insurance pays 2 to 1.">
         <defs><path id="p1" d="M18 14 Q180 62 342 14"/><path id="p2" d="M6 36 Q180 84 354 36"/></defs>
         <text class="a1" text-anchor="middle"><textPath href="#p1" startOffset="50%">BLACKJACK PAYS 3 TO 2</textPath></text>
         <text class="a2" text-anchor="middle"><textPath href="#p2" startOffset="50%">DEALER STANDS ON ALL 17s · INSURANCE PAYS 2 TO 1</textPath></text>
-      </svg>
+      </svg><div id="ins" hidden></div></div>
       <div id="msg" role="status" aria-live="polite"><span>Place your bet</span></div>
     </div>
     <section class="zone" id="player"><div id="hands"></div></section>
