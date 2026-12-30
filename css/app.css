@@ -97,6 +97,7 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 #ins{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:7px;padding:3px 10px 4px;border-radius:12px;background:color-mix(in srgb,var(--deep) 94%,transparent);--cs:max(18px,calc(var(--cw)*.24));white-space:nowrap}
 #ins[hidden]{display:none}
 #arc.short:has(+#ins:not([hidden])){visibility:hidden}   /* no room for both: the chips would lie on half the letters */
+#arc:has(+#ins:not([hidden])) .a2{visibility:hidden}   /* the lower line would be half covered */
 #ins b{font:600 12px/1 Rubik;color:var(--tint);padding-bottom:5px}#ins b.win{color:var(--win)}#ins b.lose{color:var(--lose)}
 #msg{width:calc(100% + 2*var(--pad));height:34px;display:grid;place-items:center;padding:0 12px;white-space:nowrap;overflow:hidden;
   font:600 16px/1 Rubik;color:var(--ink);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--deep) 60%,transparent) 18%,color-mix(in srgb,var(--deep) 60%,transparent) 82%,transparent)}

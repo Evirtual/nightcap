@@ -101,3 +101,9 @@
   .badge{padding-block:calc(5px + .14em)}#hands.multi .badge{padding-block:calc(3px + .1em)}
   #menu .tiles>div{gap:12px}#menu .mchead{min-height:19px}
 }
+/* an older browser measures these from the line, which is taller: less padding, so that nothing gets bigger where it is tight */
+@supports not (text-box:trim-both cap alphabetic){
+  #hands.many .hbet{padding-block:3px}
+  .h620 #hands.many .badge{padding-block:1px}.h620 #hands.many .badge small{margin-top:0}
+  .h540 #panel>div{padding-block:4px}
+}
