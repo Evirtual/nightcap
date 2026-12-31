@@ -543,7 +543,7 @@ function checkLayout(label) {
       eq(savedCredit(), credit + sum, at + 'the credit in the save, the moment it is decided');
       await rest('end'); for (let i = 0; i < 300 && (num(txt('vCredit')) !== credit + sum || W.document.querySelector('#fly').childElementCount || W.document.querySelector('.bets .pile')); i++) await sleep(10);
       ok(!W.document.querySelector('#fly').childElementCount, at + 'nothing is left in the air'); eq(count(), real(), at + 'cards on the table');
-      if (o.bonus) { ok(!$('cel').hidden, at + 'the win screen'); for (let i = 0; i < 40 && !$('cel').hidden; i++) { $('cel').click(); await sleep(50); } ok($('cel').hidden, at + 'closed'); }
+      if (o.bonus) { for (let i = 0; i < 300 && $('cel').hidden; i++) await sleep(10); ok(!$('cel').hidden, at + 'the win screen'); for (let i = 0; i < 40 && !$('cel').hidden; i++) { $('cel').click(); await sleep(50); } ok($('cel').hidden, at + 'closed'); }
       eq(num(txt('vCredit')), credit + sum, at + 'the credit on the screen'); eq(num(txt('vRes')), sum, at + 'the result on the screen');
       if (!o.credit) look('result');
       if (sum - (o.bonus || 0) !== 0 && name !== 'even money') eq($('dav').dataset.mood, name === 'Blackjack' ? 'shock' : sum > 0 ? 'sad' : 'happy', at + 'the dealer\u2019s face');
