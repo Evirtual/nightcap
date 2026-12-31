@@ -585,7 +585,8 @@ function checkLayout(label) {
   const HANDS = [[280, 653], [320, 568], [360, 560], [360, 640], [412, 915], [568, 320], [844, 390], [820, 1180], [1366, 657], [320, 568, 24, 48]];
   const every = Q.has('all') || ONLY;
   for (const [w, h, st = 0, sb = 0] of !every ? HANDS : [...SIZES, [360, 640], [390, 844], [412, 915], [820, 1180], [1180, 820], [1280, 720], [1366, 768], [320, 568, 24, 48], [360, 560, 24, 48], [360, 640, 24, 48]]) await t(`hands ${w}\u00d7${h}${sb ? ` with bars ${st}/${sb}` : ''}: one to four, whichever is played, many cards, a double, results, 10,000 on each: even frames, clear of the table\u2019s lines and of each other`, async () => {
-    await open(w, h, fresh({ credit: 900000, lastBet: 10000 })); const bad = new Set(), rd = () => W.__bj.S.round, up = W.document.documentElement;
+    // the credit stays under a million here, as this is about the hands: on the narrowest screen a longer one gets small print (9.7px, less where letters are drawn wider)
+    await open(w, h, fresh({ credit: 400000, lastBet: 10000 })); const bad = new Set(), rd = () => W.__bj.S.round, up = W.document.documentElement;
     const key = async k => {   // animations are jumped to their end instead of waited for
       W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true }));
       for (let i = 0, calm = 0; i < 1000 && calm < 2; i++) { await sleep(4); const a = W.document.getAnimations().filter(a => a.playState !== 'finished' && a.effect && a.effect.getComputedTiming().iterations !== Infinity); for (const x of a) x.finish(); calm = W.__bj.busy || a.length ? 0 : calm + 1; }
