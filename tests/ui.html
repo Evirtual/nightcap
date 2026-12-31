@@ -579,6 +579,27 @@ function checkLayout(label) {
       const old = [...W.document.querySelectorAll('#fly .slot')]; ok(old.length >= 4, at + 'the used cards are swept away'); for (const c of old) lies(c, W.document.querySelector('#tray .deck'), true, 'a used card lands on the pile');
     }
   });
+  await t('the table is round at your side, and the gold line round your hand stays clear of the table\u2019s own: one hand, two, four, a double and every result', async () => {
+    // the least room, in the game's own px, between the table's gold line and the line round a hand (its corners are round) or a result
+    const room = () => { const T = $('table'), t = rect(T), z = t.width / T.offsetWidth, cs = W.getComputedStyle(T), rim = parseFloat(cs.borderBottomWidth) * z, b = parseFloat(cs.getPropertyValue('--curve')) * z - rim, a = t.width / 2 - rim, mid = (t.left + t.right) / 2, foot = t.bottom - rim - 1.5 * z; let least = 1e9;
+      const at = (x, y) => { const X = Math.min(1, Math.abs(x - mid) / a); least = Math.min(least, foot - b * (1 - Math.sqrt(1 - X * X)) - y, a - Math.abs(x - mid) - 1.5 * z); };
+      for (const h of W.document.querySelectorAll('.hand')) {
+        const r = rect(h), R = 14 * z, o = h.matches('.active') ? 2 * z : 0;
+        for (let i = 0; i <= 8; i++) for (const s of [-1, 1]) { const q = i / 16 * Math.PI; at((s < 0 ? r.left + R : r.right - R) + s * (R + o) * Math.sin(q), r.bottom - R + (R + o) * Math.cos(q)); }
+        for (const e of h.querySelectorAll('.badge.show,.hbet,.pile')) { const r = rect(e); if (r.width) { at(r.left, r.bottom); at(r.right, r.bottom); } }
+      }
+      return least / z; };
+    for (const [w, h] of [[320, 568], [360, 640], [412, 915], [640, 360], [915, 412], [768, 1024], [1280, 720], [1920, 1080]]) {
+      await open(w, h, fresh({ credit: 90000, lastBet: 2000 })); const at = `${w}\u00d7${h}, `;
+      ok(parseFloat(W.getComputedStyle($('table')).getPropertyValue('--curve')) >= $('app').clientHeight * .07 - 1, at + 'round enough');
+      for (const [name, cards, keys] of [['one hand', '8H 5H KC TC', ''], ['two', '8S 6H 8D TC 3H 5C', 'p'], ['four', '8S 6H 8D TC 8H 8C 3S TD 2C KD TH 5C 9C', 'ppp'], ['a double', '5S 6H 6D TC 9H TS', 'd'], ['lost', 'TS 9H 7D KC', 's'], ['push', 'TS 9H 9D KC', 's']]) {
+        W.__bj.stack(cards.split(' ')); await key(' '); for (const k of keys) await key(k);
+        const least = w < 400 && name === 'four' ? 2.4 : 3.8; let g = room(); ok(g >= (W.__bj.S.round.phase === 'done' ? 2.4 : least), `${at}${name}: ${g.toFixed(1)}px from the table's line`);
+        for (let i = 0; i < 8 && W.__bj.S.round.phase !== 'done'; i++) await key('s');
+        g = room(); ok(g >= 2.4, `${at}${name}, over: ${g.toFixed(1)}px from the table's line`);
+      }
+    }
+  });
   await t('one press is one move: a key held down neither draws card after card nor deals again; Enter ends the deal like Space', async () => {
     const press = (k, repeat = false, on = W.document.body) => { const e = new W.KeyboardEvent('keydown', { key: k, repeat, bubbles: true, cancelable: true }); on.dispatchEvent(e); return e; };
     await open(412, 915, fresh({ lastBet: 25 })); W.__bj.stack('2S 9H 3D TC 2H 3C 2C 3S 4D'.split(' ')); press(' '); await idle(); press('h'); await idle();

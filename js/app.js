@@ -262,12 +262,13 @@ function layout() {
   // where it would be too small to read, or your hands need the room, the line about 17s and insurance goes (the Menu has it)
   const hs = [...$('hands').querySelectorAll('.hand')], n = hs.length, arc = $('arc');
   const shorter = on => { if (arc.classList.contains('short') === on) return; arc.classList.toggle('short', on); arc.setAttribute('viewBox', on ? '0 0 360 46' : '0 0 360 74'); };
-  const T = $('table'), W = T.offsetWidth, H = app.clientHeight, inner = $('hands').clientWidth;
+  const box = $('hands'); box.classList.toggle('multi', n > 1); box.classList.toggle('many', n > 2);   // before measuring: three or four hands have a little less width
+  const T = $('table'), W = T.offsetWidth, H = app.clientHeight, inner = box.clientWidth;
   const big = innerWidth >= 900 && innerHeight >= 700;   // desktop: a wider table and bigger cards
-  let cw = Math.round(Math.max(40, Math.min(W * 0.22, H * (side ? 0.2 : big ? 0.108 : free <= 700.5 ? 0.095 : 0.1), side && innerWidth >= 1000 ? 150 : 130)));
-  const D = $('dCards'), k = D.children.length, box = $('hands');
-  box.classList.toggle('multi', n > 1); box.classList.toggle('many', n > 2);
-  const gapH = parseFloat(getComputedStyle(box).columnGap) || 0, rimX = Math.max(free <= 540.5 ? 15 : 22, Math.min(H * (side ? 0.05 : 0.042), 56));
+  let cw = Math.round(Math.max(40, Math.min(W * 0.202, H * (side ? 0.184 : big ? 0.1 : free <= 700.5 ? 0.088 : 0.092), side && innerWidth >= 1000 ? 138 : 120)));
+  const D = $('dCards'), k = D.children.length;
+  const gapH = parseFloat(getComputedStyle(box).columnGap) || 0, rimX = Math.max(free <= 540.5 ? 22 : 32, Math.min(H * (side ? 0.085 : 0.075), 100));
+  const tcs = getComputedStyle(T), rim = parseFloat(tcs.borderBottomWidth), low = parseFloat(tcs.paddingBottom);
   put(T, '--curve', rimX + 'px');   // on the table, not the page: a changed value is worked out anew for everything below it
   const key = [W, H, n, k > 0, free, ts, !!S.round && S.round.phase === 'insurance', document.fonts?.status].join();
   const had = fitted.get(key);
@@ -279,7 +280,7 @@ function layout() {
   // everything on the table for cards of one width
   const place = () => {
     put(T, '--cw', cw + 'px');
-    const sw = Math.max(34, Math.min(cw * .74, 92));
+    const sw = Math.max(34, Math.min(cw * .8, 92));
     put(T, '--sw', sw + 'px');
     put(D, '--k', Math.max(k, 1));
     put(D, '--step', (k > 1 ? Math.min(cw * 0.62, (inner - 2 * sw - 26 - cw) / (k - 1)) : 0) + 'px');   // clear of the shoe and the tray
@@ -298,9 +299,9 @@ function layout() {
       put(C, '--across', across ? 1 : 0);
     }
     if (n && n < 3) half = Math.max(half, (hs[n - 1].offsetLeft + hs[n - 1].offsetWidth - hs[0].offsetLeft) / 2);
-    // the table is round at your side: hands that reach far out stand higher, so that all of them is on the felt
-    const x = Math.min(1, Math.max(0, half - 7) / (T.clientWidth / 2));
-    lift = +Math.max(0, rimX * (1 - Math.sqrt(1 - x * x)) - 4).toFixed(1);
+    // the table is round at your side: hands that reach far out stand higher, so that the gold line round a hand (2px) stays 7px clear of the table's own (1.5px)
+    const x = Math.min(1, Math.max(0, half - 2) / (T.clientWidth / 2));   // (its corners are round)
+    lift = +Math.max(0, (rimX - rim) * (1 - Math.sqrt(1 - x * x)) + (n > 2 ? 13.5 : 10.5) - low).toFixed(1);   // three or four results hang a little lower than their hands
     put($('player'), 'margin-bottom', lift + 'px');
   };
   place();
