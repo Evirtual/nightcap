@@ -1,59 +1,48 @@
+<div align="center">
+
+<img src="icon-192.png" width="112" alt="">
+
 # Nightcap
 
-Free-play blackjack in one page. Works offline and installs as an app (PWA).
-**Free credits only:** no real money, nothing to buy, nothing to cash out. You start with 5,000 credits, kept on
-your device. When you run out, a "Reset to 5,000" button appears; the Menu also has
-"Reset credit to 5,000" for any time no hand is in play (it asks first).
+Blackjack with a robot dealer
+
+[![Tests](https://github.com/Evirtual/nightcap/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/Evirtual/nightcap/actions/workflows/deploy.yml) [![Version](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2FEvirtual%2Fnightcap%2Fmain%2Fapp%2Fandroid%2Fapp%2Fbuild.gradle&search=versionName%20%22(%5B%5E%22%5D%2B)%22&replace=%241&label=version&color=2b5fa8)](https://github.com/Evirtual/nightcap/commits/main) [![Play](https://img.shields.io/badge/play-in%20your%20browser-e0b450)](https://nightcap.edgarasneverdauskas.com/) [![Android](https://img.shields.io/badge/android-test%20app-3a9a5b)](https://github.com/Evirtual/nightcap/releases/latest)
+
+[**Play**](https://nightcap.edgarasneverdauskas.com/) · [How it was made](https://articles.edgarasneverdauskas.com/arcade-nightcap/) · [More games](https://arcade.edgarasneverdauskas.com/)
+
+</div>
+
+Get closer to 21 than the dealer without going over. Win five rounds in a row, and the full moon pays a bonus.
+
+Play credit only: no real money, nothing to buy and nothing to cash out. No ads. It works offline, and your progress stays on your device.
 
 ## Rules
 
-**Moon meter:** each round you finish ahead lights a moon; a loss clears it, a push leaves it.
-Five in a row is a full moon and pays 5x the smallest bet in that streak. Simulated over
-200,000 rounds of basic strategy: about 12 full moons per 1,000 rounds, and the game returns
-about +5% instead of -0.45% without it.
+<table>
+<tr><th width="200">Rule</th><th width="640">At this table</th></tr>
+<tr><td>Blackjack</td><td>Pays 3 to 2</td></tr>
+<tr><td>Dealer</td><td>Stands on all 17s</td></tr>
+<tr><td>Insurance</td><td>Pays 2 to 1</td></tr>
+<tr><td>Cards</td><td>Six decks, shuffled when about three quarters are used</td></tr>
+<tr><td>Full moon</td><td>Five wins in a row pay 5 times the smallest bet among them</td></tr>
+</table>
 
-- 6-deck shoe, reshuffled at a cut card about 75% of the way through
-- Dealer stands on all 17s (soft 17 too)
-- Dealer checks for Blackjack with an Ace or 10-value card up
-- Blackjack pays 3:2
-- Insurance offered against an Ace: costs half the bet, pays 2:1
-- Double on any first two cards, also after a split
-- Split same-value pairs up to 4 hands; split Aces get one card each and can't be split again
-- 21 after a split is not Blackjack
-- Table limit 1 to 10,000 per bet, never more than your credit
+## How to play
 
-Keys: Space or Enter deal, H hit, S stand, D double, P split, Y/N insurance, M sound.
+- Tap chips to bet, then **Deal**.
+- **Hit**, **Stand**, **Double** or **Split**.
+- You start with 5,000.00 in credit. The Menu can set it back to that at any time between rounds.
+- The Menu also has the colours of the table and the cards.
 
-The Menu (top left) has four table themes (Midnight, Emerald, Ruby, Graphite), four card backs (Lattice,
-Stripes, Dots, Moon) and the rules. Both choices are saved with your credit.
+## For developers
 
-A hand in progress is saved with the shoe, so a reload carries on instead of losing the stake.
-
-## Files
-
-- `js/engine.js`: the engine (shoe, hand values, deal, peek,
-  insurance, hit, stand, double, split, dealer play, settle) and has no DOM code; the UI script follows it.
-- `index.html` (page), `css/app.css`, `js/engine.js` (rules, no DOM), `js/app.js` (screen and controls).
-- `app/`: an Android app made from these same files, for local test builds only (see `app/README.md`)
-- `sw.js`, `precache.json`, `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png`: offline cache and install.
-- `sounds/`: Kenney CC0 clips (licence files included). The ordinary win chime is generated in `js/app.js` (`winChime`).
-- `css/fit.css`: narrow, short, sideways and very big screens; `tests/layout-audit.js` measures every screen of the game at 27 window sizes (`tests/ui.html?only=screen` runs just those).
-- `og-image.jpg`: the picture a shared link shows, drawn from `tools/og.html` by `node tools/og.mjs`.
-- `npm run serve`: local static server (from arcade-kit). `tools/icons.html` draws the icons.
-
-## Tests
+Plain HTML, CSS and JavaScript, with no build step.
 
 ```
-npm test
+npm install
+npm run serve    # play it here
+npm test         # rules, payouts
+npm run test:ui  # in a browser
 ```
 
-Runs the engine tests with `node:test`, including a 200,000-round basic-strategy simulation that has to land
-near the expected house edge (about -0.4%).
-
-UI tests run in a browser: `npm run serve`, then open http://127.0.0.1:5190/tests/ui.html. They play the real
-app in a frame through a `?test`-only hook with a stacked shoe, and check layout at 355×640, 412×923 and
-1280×800. Your saved credit is put back afterwards.
-
-Shared tooling comes from [arcade-kit](https://github.com/Evirtual/arcade-kit), a dev dependency pinned to a release tag (`npm install` fetches it). The local server, the offline file list and the UI test runner run from the package, and the test-and-deploy pipeline is its reusable workflow. `sw.js` and `js/version.js` are copied in by `npm run kit`; do not edit them here, CI fails if they differ from the pinned kit. To move to a newer kit: `npx arcade-kit bump vX.Y.Z` (see the kit's README).
-
-Deploys: every push to main runs the engine tests and the UI tests in headless Chromium on GitHub Actions. Only if they all pass is the commit published to GitHub Pages. The deploy stamps the commit id into `sw.js` (so installed copies update) and writes `version.json`, shown at the bottom of the Menu. There is nothing to bump by hand. After adding or removing a sound, image, script or stylesheet, run `npm run precache` to refresh `precache.json`, the offline file list; CI fails if it is out of date.
+How it works inside, and how the tests and releases run: [DETAILS.md](DETAILS.md)
