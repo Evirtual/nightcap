@@ -355,7 +355,7 @@ function dealIn(s, t, up, { r, z }, m) {
 function reshuffle() {
   if (!played) return;
   const [g, a, n] = played, b = deckAt('shoe'), x = a.left + a.width / 2, y = a.top + a.height / 2;   // the pile lies askew: only its middle is measured
-  g.style.cssText = `--sw:${b.width / .72}px;--n:${n};width:${b.width}px;height:${b.height}px;left:${x - b.width / 2}px;top:${y - b.height / 2}px`;
+  g.style.cssText = `--sw:${b.width / .67}px;--n:${n};width:${b.width}px;height:${b.height}px;left:${x - b.width / 2}px;top:${y - b.height / 2}px`;
   FLY.append(g); look($('shoe'));
   move(g, [{ transform: 'none' }, { transform: `translate(${b.left + b.width / 2 - x}px,${b.top + b.height / 2 - y}px)` }], 240, 0, () => g.remove(), 'ease-in-out');
 }

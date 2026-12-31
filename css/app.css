@@ -104,18 +104,20 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 #msg span{display:block}
 
 /* the pack new cards come from (#shoe, neat) and the pile of used ones (#tray, askew), each on a place printed on the felt that is as far from the
-   table's top as from its side. How thick each is, is how many cards are left and used (--n, 0 to 1): even all six decks reach only just over the print */
-#shoe,#tray{--in:calc(9px + var(--sw)*.08);position:absolute;top:var(--in);width:calc(var(--sw)*.84);height:calc(var(--sw)*1.142);z-index:0;pointer-events:none;
+   table's top as from its side. How thick each is, is how many cards are left and used (--n, 0 to 1). Cards and their edges lie in the middle of the
+   print: a pack partly used (--mid thick) has the same room (--gap) on all four sides, a full or a thin one is about a pixel off that */
+#shoe,#tray{--in:calc(9px + var(--sw)*.08);--gap:calc(var(--sw)*.085);--mid:calc(var(--sw)*.065 + 1px);--t:calc(var(--sw)*var(--n)*.1 + 1px);
+  position:absolute;top:var(--in);width:calc(var(--sw)*.67 + 2*var(--gap));height:calc(var(--sw)*.938 + var(--mid) + 2*var(--gap));z-index:0;pointer-events:none;
   border-radius:calc(var(--sw)*.1);background:#0002;box-shadow:inset 0 0 0 1.3px color-mix(in srgb,var(--gold) 62%,transparent)}
 #shoe{right:var(--in)}#tray{left:var(--in)}
 .deck,.loose{position:absolute;border-radius:calc(var(--sw)*.06);background:var(--pat),var(--back);background-clip:padding-box}
-#shoe i,#tray i{left:calc(var(--sw)*.06);width:calc(var(--sw)*.72);height:calc(var(--sw)*1.008);bottom:calc(var(--sw)*(.045 + var(--n)*.12))}
-.deck{--t:calc(var(--sw)*var(--n)*.12 + 1px);z-index:2;box-shadow:inset 0 0 0 1px var(--back),inset 0 0 0 1.7px var(--gold),0 var(--t) 0 #d9d0bd,0 calc(var(--t) + 1px) 2px 1px #000b,3px calc(var(--t) + 3px) 7px #0007}
+#shoe i,#tray i{left:var(--gap);width:calc(var(--sw)*.67);height:calc(var(--sw)*.938);bottom:calc(var(--gap) + (var(--mid) + var(--t))/2)}
+.deck{--t:calc(var(--sw)*var(--n)*.1 + 1px);z-index:2;box-shadow:inset 0 0 0 1px var(--back),inset 0 0 0 1.7px var(--gold),0 var(--t) 0 #d9d0bd,0 calc(var(--t) + 1px) 2px #000b,2px calc(var(--t) + 2px) 5px #0006}
 .deck::after{content:"";position:absolute;inset:100% 2px auto;height:var(--t);background:repeating-linear-gradient(#0000 0 1.2px,#8f826566 1.2px 2px)}   /* the edges of the cards */
-#tray .deck,#fly .deck{rotate:-2deg}
+#tray .deck,#fly .deck{rotate:-1.5deg}
 #tray .deck[hidden]{display:block;visibility:hidden}#tray .deck[hidden]~i{display:none}   /* nothing used yet; its place still counts */
-#tray .loose{rotate:-8deg;bottom:calc(var(--sw)*.045);box-shadow:inset 0 0 0 1px var(--back),inset 0 0 0 1.7px var(--gold),0 1px 0 #d9d0bd,0 2px 2px #0009}
-#tray .loose+.loose{rotate:6deg;bottom:calc(var(--sw)*(.045 + var(--n)*.06))}
+#tray .loose{rotate:-6deg;bottom:calc(var(--gap) + (var(--mid) - var(--t))/2 + 1px);box-shadow:inset 0 0 0 1px var(--back),inset 0 0 0 1.7px var(--gold),0 1px 0 #d9d0bd,0 2px 2px #0009}
+#tray .loose+.loose{rotate:5deg;bottom:calc(var(--gap) + var(--mid)/2)}
 
 /* cards: their near edge is lit paper, under them a close dark shadow and a soft wide one */
 .slot{position:absolute;top:0;left:calc(var(--i)*var(--step,0px));width:var(--w);height:calc(var(--w)*1.4);perspective:600px}

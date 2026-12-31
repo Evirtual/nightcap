@@ -556,6 +556,29 @@ function checkLayout(label) {
     }
     ok(!errors.length, errors.join());
   });
+  await t('the pack and the pile beside the dealer: as far from the table\u2019s top as from its side, never near the gold line, as thick as the cards left and used; cards leave from the one and land on the other', async () => {
+    for (const [w, h] of [[320, 568], [412, 915], [640, 360], [915, 412], [768, 1024], [1280, 720], [2560, 1440]]) {
+      const at = `${w}\u00d7${h}: `, shoeAt = pos => { const s = W.__bj.E.newShoe(); s.pos = pos; return s; }, thick = [];
+      for (const pos of [0, 120, 225]) {
+        await open(w, h, fresh({ lastBet: 200, shoe: shoeAt(pos) }));
+        const T = $('table'), t = rect(T), z = t.width / T.offsetWidth, rim = (T.clientLeft + 1.5) * z, S = rect($('shoe')), P = rect($('tray')), [pack, pile] = ['shoe', 'tray'].map(i => W.document.querySelector(`#${i} .deck`));
+        const gaps = [S.top - t.top - rim, t.right - rim - S.right, P.top - t.top - rim, P.left - t.left - rim].map(x => x / z);
+        ok(gaps.every(g => Math.abs(g - gaps[0]) < .6 && g > 8), at + 'the same room all round: ' + gaps.map(g => g.toFixed(1)));
+        const edges = parseFloat(W.getComputedStyle(pack, '::after').height) * z, c = rect(pack), room = [c.left - S.left, S.right - c.right, c.top - S.top, S.bottom - c.bottom - edges].map(x => x / z);
+        ok(Math.min(...room) > 2 && Math.max(...room) - Math.min(...room) < 2, at + 'the same room between the pack and its print on all four sides: ' + room.map(g => g.toFixed(1)));
+        if (pos) for (const e of [pile, ...W.document.querySelectorAll('#tray .loose')]) ok(inside(rect(e), P, -1), at + 'no corner of the pile crosses its print');
+        eq(pile.hidden, !pos, at + 'used cards on the pile');
+        thick.push([pack, pile].map(e => parseFloat(W.getComputedStyle(e, '::after').height)));
+      }
+      ok(thick[0][0] > thick[1][0] + .8 && thick[1][0] > thick[2][0] + .8, at + 'the pack gets thinner: ' + thick.map(x => x[0])); ok(thick[2][1] > thick[1][1] + .8, at + 'the pile gets thicker: ' + thick.map(x => x[1]));
+      await open(w, h, fresh({ lastBet: 200, shoe: shoeAt(120) }), true); W.__bj.stack('8H 5H KC TC'.split(' '));
+      const press = k => W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true })), mid = r => [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
+      const lies = (el, on, end, what) => { const a = el.getAnimations()[0]; ok(a, at + what + ': it moves'); a.pause(); a.currentTime = end ? a.effect.getComputedTiming().endTime - .01 : a.effect.getComputedTiming().delay; const p = mid(rect(el)), q = mid(rect(on)); ok(Math.hypot(p[0] - q[0], p[1] - q[1]) < 2, `${at}${what}: ${p.map(Math.round)}, not ${q.map(Math.round)}`); a.play(); };
+      press(' '); for (const c of W.document.querySelectorAll('#dCards .slot,#hands .slot')) lies(c, W.document.querySelector('#shoe .deck'), false, 'a dealt card starts on the pack');
+      await idle(); W.__bj.fast = true; await key('s'); W.__bj.fast = false; press(' ');
+      const old = [...W.document.querySelectorAll('#fly .slot')]; ok(old.length >= 4, at + 'the used cards are swept away'); for (const c of old) lies(c, W.document.querySelector('#tray .deck'), true, 'a used card lands on the pile');
+    }
+  });
   await t('one press is one move: a key held down neither draws card after card nor deals again; Enter ends the deal like Space', async () => {
     const press = (k, repeat = false, on = W.document.body) => { const e = new W.KeyboardEvent('keydown', { key: k, repeat, bubbles: true, cancelable: true }); on.dispatchEvent(e); return e; };
     await open(412, 915, fresh({ lastBet: 25 })); W.__bj.stack('2S 9H 3D TC 2H 3C 2C 3S 4D'.split(' ')); press(' '); await idle(); press('h'); await idle();
