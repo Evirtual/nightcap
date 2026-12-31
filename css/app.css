@@ -276,7 +276,7 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
 .theme .mini{width:32px;height:44px;border-radius:4px;background:var(--pat),var(--back);box-shadow:inset 0 0 0 2px var(--back),inset 0 0 0 3px var(--gold),0 2px 6px #0008}
 .credbtn{width:100%}
 .side.go{color:#3a2400;background:linear-gradient(var(--gold2),var(--gold));border-color:#fff3;font-weight:700}
-.sheet .close{float:right;width:40px;height:40px;margin:-6px -8px 0 0;border-radius:10px;font-size:calc(24px/var(--ts,1));color:var(--gold)}
+.sheet .close{float:right;position:relative;z-index:2;width:40px;height:40px;margin:-6px -8px 0 0;border-radius:10px;font-size:calc(24px/var(--ts,1));color:var(--gold)}
 
 /* short phones: the print, the message and the spacing give some room back, so the cards keep their size.
    usable height up to 700px (class set by layout() in js/app.js) */

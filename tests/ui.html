@@ -585,6 +585,12 @@ function checkLayout(label) {
     for (const s of W.document.styleSheets) { let r; try { r = s.cssRules; } catch { continue; } go(r, false); }
     eq(bare.join(), '', 'mouse looks a touch screen would keep'); ok(gold.length && gold.every(g => /--gold/.test(g)), 'gold under the mouse');
   });
+  await t('nothing lies over the Menu\u2019s X, on any screen: a click in its middle reaches it, and closes the Menu', async () => {
+    for (const [w, h] of [[320, 568], [412, 915], [915, 412], [768, 1024], [1280, 720], [1366, 768], [1920, 1080], [1600, 1300]]) {
+      await open(w, h); $('menuBtn').click(); const r = rect($('menuClose')), hit = W.document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      eq(hit && hit.id, 'menuClose', w + '\u00d7' + h + ': under the pointer'); hit.click(); ok(!$('menu').open, w + '\u00d7' + h + ': closed');
+    }
+  });
   await t('Clear and Rebet: the chips go and come, the credit stays; a tap during the deal is not a move', async () => {
     await open(412, 915, fresh({ lastBet: 230 }), true); const piles = () => W.document.querySelectorAll('.ring .pile').length, press = k => W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true }));
     $('rebet').click(); eq(W.__bj.S.stake, 230, 'Rebet'); await sleep(400); eq(piles(), 3, 'its stacks');
