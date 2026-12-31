@@ -158,7 +158,7 @@ const stackOf = v => pileEl(chipsFor(v).flatMap(([c, k]) => Array(Math.min(k, 6)
 // a stack travels from one place to another and is gone when it gets there: `then` shows what stands there from now on
 function flyPile(pile, from, to, ms, delay, then) {
   const g = pile.cloneNode(true);
-  g.style.visibility = ''; g.style.setProperty('--cs', to.w + 'px');
+  g.style.visibility = ''; g.style.setProperty('--cs', to.w + 'px'); if (pile.closest('.many')) g.style.setProperty('--ps', .05);   // as flat as it stands there
   g.style.left = to.x - to.w / 2 + 'px'; g.style.bottom = viewH - to.y + 'px'; g.style.transformOrigin = '50% 100%';
   FLY.append(g);
   const dx = from.x - to.x, dy = from.y - to.y, k = from.w / to.w;
@@ -262,12 +262,14 @@ function layout() {
   // where it would be too small to read, or your hands need the room, the line about 17s and insurance goes (the Menu has it)
   const hs = [...$('hands').querySelectorAll('.hand')], n = hs.length, arc = $('arc');
   const shorter = on => { if (arc.classList.contains('short') === on) return; arc.classList.toggle('short', on); arc.setAttribute('viewBox', on ? '0 0 360 46' : '0 0 360 74'); };
-  const box = $('hands'); box.classList.toggle('multi', n > 1); box.classList.toggle('many', n > 2);   // before measuring: three or four hands have a little less width
-  const T = $('table'), W = T.offsetWidth, H = app.clientHeight, inner = box.clientWidth;
+  // several hands keep off the table's sides, so this comes before measuring. On a narrow phone two hands are drawn like three: the amount under the chips
+  const T = $('table'), W = T.offsetWidth, box = $('hands'), many = n > 2 || n === 2 && W < 310 + 120 * Math.max(0, (parseFloat(root.style.getPropertyValue('--ts')) || 1) - 1);   // (large text needs the second line sooner)
+  box.classList.toggle('multi', n > 1); box.classList.toggle('many', many);
+  const H = app.clientHeight, inner = box.clientWidth;
   const big = innerWidth >= 900 && innerHeight >= 700;   // desktop: a wider table and bigger cards
   let cw = Math.round(Math.max(40, Math.min(W * 0.202, H * (side ? 0.184 : big ? 0.1 : free <= 700.5 ? 0.088 : 0.092), side && innerWidth >= 1000 ? 138 : 120)));
   const D = $('dCards'), k = D.children.length;
-  const gapH = parseFloat(getComputedStyle(box).columnGap) || 0, rimX = Math.max(free <= 540.5 ? 22 : 32, Math.min(H * (side ? 0.085 : 0.075), 100));
+  const gapH = parseFloat(getComputedStyle(box).columnGap) || 0, rimX = Math.max(free <= 540.5 ? 22 : 32, Math.min(H * (side ? 0.085 : 0.075), !side && free <= 540.5 ? 24 : 100));   // (a very short phone: a flatter table, or its curve pushes the hands up and the buttons down)
   const tcs = getComputedStyle(T), rim = parseFloat(tcs.borderBottomWidth), low = parseFloat(tcs.paddingBottom);
   put(T, '--curve', rimX + 'px');   // on the table, not the page: a changed value is worked out anew for everything below it
   const key = [W, H, n, k > 0, free, ts, !!S.round && S.round.phase === 'insurance', document.fonts?.status].join();
@@ -284,24 +286,36 @@ function layout() {
     put(T, '--sw', sw + 'px');
     put(D, '--k', Math.max(k, 1));
     put(D, '--step', (k > 1 ? Math.min(cw * 0.62, (inner - 2 * sw - 26 - cw) / (k - 1)) : 0) + 'px');   // clear of the shoe and the tray
-    const pcw = n >= 3 ? Math.round(cw * 0.78) : cw;
-    put(box, '--pcw', pcw + 'px');
-    const avail = n ? (inner - gapH * (n - 1)) / n - (n > 1 ? 4 : 18) : 0;
-    let half = n > 2 ? inner / 2 - 9 : cw * .8;
+    // the frame round a hand leaves the same room on all sides, in proportion to the cards (--hp). Three or four share the table's width:
+    // each is wide enough for two cards from the start, so the others stay put when it gets its second one
+    const share = n ? (inner - gapH * (n - 1)) / n : 0, pcw = many ? Math.floor(Math.min(cw * (n > 2 ? .78 : .92), share / 1.5)) : cw, room = Math.max(H < 340 ? 4 : side || free <= 620.5 ? 6 : 8, cw * .08), hp = many ? Math.max(4, pcw * .1) : room;
+    put($('player'), '--ph', room + 'px');
+    put(box, '--pcw', pcw + 'px'); put(box, '--hp', hp + 'px');
+    // a double: its two stacks stand side by side and never touch, so they are as small as that takes (--c2). Where they would be too small
+    // to read (four hands on a very narrow phone) both bets are one stack, over the doubled amount
+    if (n > 1) {
+      const most = c => Math.max(...hs.map(h => h.querySelector(c).offsetWidth)), tw = most('.tot'), bs = Math.max(many ? 17 : 20, cw * .36), cg = pcw < 45 ? 2 : 4;
+      const hw = many ? Math.min(share, Math.max(pcw * 1.36 + 2 * hp, tw + cg + 2.14 * Math.min(bs, 20) + 6)) : 0, c2 = Math.min(bs, (many ? hw - 6 - tw - cg : share - 2 * hp - tw - 12 - most('.hbet') * 1.08) / 2.14);
+      put(box, '--hw', hw + 'px'); put(box, '--share', share + 'px'); put(box, '--cg', cg + 'px'); put(box, '--c2', c2 + 'px');
+      box.classList.toggle('onestack', c2 < 13);
+    } else box.classList.remove('onestack');
+    const avail = n > 1 ? share - 2 * hp : n ? inner - 2 * hp - 2 : 0;
+    let half = n > 2 ? 0 : cw * .8;
     for (const h of hs) {
-      const C = h.querySelector('.cards'), kk = C.children.length, last = C.lastElementChild, want = pcw * (n > 1 ? 0.36 : 0.5);
+      const C = h.querySelector('.cards'), kk = C.children.length, last = C.lastElementChild;
+      const want = pcw * (n > 1 ? 0.36 : Math.min(0.5, (side ? H < 400 : free <= 700.5) ? 2.4 / Math.max(1, kk - 1) : 1));   // on a short screen six cards or more lie closer: a wide hand stands higher on the round table
       // a double lies across the hand where there is room for it
       const across = kk === 3 && last.dataset.dbl && (avail - pcw * 1.4) / 2 >= pcw * .27;
       if (last) last.classList.toggle('across', !!across);
-      const step = kk > 1 ? Math.max(4, Math.min(want, (avail - pcw * (across ? 1.4 : 1)) / (kk - 1))) : 0;
+      const step = kk > 1 ? Math.max(many ? 2 : 4, Math.min(want, (avail - pcw * (across ? 1.4 : 1)) / (kk - 1))) : 0;
       put(C, '--k', Math.max(kk, 1));
       put(C, '--step', step + 'px');
       put(C, '--across', across ? 1 : 0);
     }
-    if (n && n < 3) half = Math.max(half, (hs[n - 1].offsetLeft + hs[n - 1].offsetWidth - hs[0].offsetLeft) / 2);
+    if (n) half = Math.max(half, (hs[n - 1].offsetLeft + hs[n - 1].offsetWidth - hs[0].offsetLeft) / 2);
     // the table is round at your side: hands that reach far out stand higher, so that the gold line round a hand (2px) stays 7px clear of the table's own (1.5px)
     const x = Math.min(1, Math.max(0, half - 2) / (T.clientWidth / 2));   // (its corners are round)
-    lift = +Math.max(0, (rimX - rim) * (1 - Math.sqrt(1 - x * x)) + (n < 3 ? 10.5 : side || free <= 620.5 ? 13.5 : 23.5) - low).toFixed(1);   // three or four results hang lower than their hands (on a short screen they are tucked in, css/fit.css)
+    lift = +Math.max(0, (rimX - rim) * (1 - Math.sqrt(1 - x * x)) + (!many ? 10.5 : side ? 10 : free <= 540.5 ? 10.5 : free <= 620.5 ? 13 : 23.5) - low).toFixed(1);   // three or four results hang lower than their hands (on a short screen they are tucked in, css/fit.css)
     put($('player'), 'margin-bottom', lift + 'px');
   };
   place();
@@ -311,7 +325,7 @@ function layout() {
   // there, under the bar, and scrollHeight doesn't count that
   const box0 = side ? T : app, last = $(side ? 'player' : 'panel');
   const over = () => { const r = box0.getBoundingClientRect(), z = zoomOf(box0), c = getComputedStyle(box0);
-    return (last.getBoundingClientRect().bottom - r.bottom) / z + parseFloat(c.paddingBottom) + parseFloat(c.borderBottomWidth) + (side ? lift : 0); };
+    return (last.getBoundingClientRect().bottom - r.bottom) / z + parseFloat(c.paddingBottom) + parseFloat(c.borderBottomWidth) + (side ? lift + Math.max(0, box.offsetHeight - $('player').offsetHeight) : 0); };   // (hands that are taller than their place stick out of it, up and down)
   let short = !!had && had.short;
   if (n > 1 && !short && over() > 0.5) shorter(short = true);
   let fits = !!had;
@@ -470,6 +484,7 @@ function renderTable(anim, wait = 0) {
     updateSpot(); refreshInfo(true); layout(); renderShoe();
     return 0;
   }
+  const wasBet = sp ? [...H.querySelectorAll('.pile,.tot')].map(e => [e, e.getBoundingClientRect()]) : [];
   const was = sp ? new Map([...D.children, ...H.querySelectorAll('.slot')].map(s => [s, s.getBoundingClientRect()])) : null;
   H.querySelector('.spot')?.remove();
   const initial = D.children.length === 0, holeDown = st.phase !== 'done';
@@ -541,6 +556,12 @@ function renderTable(anim, wait = 0) {
     const { r: b, z } = place.get(s), dx = (a.left - b.left) / z, dy = (a.top - b.top) / z, k = a.width / b.width;
     if (Math.abs(dx) + Math.abs(dy) > .5 || Math.abs(k - 1) > .01) move(s, [{ transform: `translate(${dx}px,${dy}px) scale(${k})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], 180, 0, () => settle(s));
   }
+  // a double: the first stack makes room for the second
+  for (const [e, a] of wasBet) {
+    if (!bNew.some(p => p.previousElementSibling && p.parentNode.parentNode.contains(e) && p !== e)) continue;
+    const b = e.getBoundingClientRect(), z = b.width / e.offsetWidth || 1, dx = (a.left - b.left) / z, dy = (a.bottom - b.bottom) / z, k = e.className === 'pile' ? a.width / b.width : 1;
+    if (Math.abs(dx) + Math.abs(dy) > .5 || Math.abs(k - 1) > .01) move(e, [{ transform: `translate(${dx}px,${dy}px) scale(${k})`, transformOrigin: '0 100%' }, { transform: 'none', transformOrigin: '0 100%' }], 180, 0, () => settle(e));
+  }
   // chips: from the bet place when a round begins, later from your credit
   for (const [i, p] of bNew.entries()) {
     const to = bAt[i], show = () => { p.style.visibility = ''; landed.get(p)?.(); };
@@ -606,8 +627,9 @@ function payOut(st, paid) {
     const own = [...box.querySelectorAll('.pile')];
     any = true;
     if (win > 0.004) {
-      const w = stackOf(win); w.style.visibility = 'hidden';
-      shift(box.closest('.hinfo') || box, () => before ? box.insertBefore(w, before) : box.append(w));
+      const w = stackOf(win), q = own.length > 1 ? own.pop() : null; w.style.visibility = 'hidden';
+      if (q) flyPile(q, spot(q), spot(own[0]), 120, 0);   // a double that wins: its two stacks go together, the win stands beside them
+      shift(box.closest('.hinfo') || box, () => { q?.remove(); before ? box.insertBefore(w, before) : box.append(w); });
       own.push(w);
       later(1, () => flyPile(w, bank(), spot(w), 240, 0, () => { w.style.visibility = ''; play('chip', .35); }));
     }

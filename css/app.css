@@ -148,16 +148,17 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 
 /* your hands: the cards, and in front of them the total, the chips you bet and what they are worth.
    The table is round at your side: your hands stand higher the wider they reach, so all of them is on it (js/app.js) */
-#player{min-height:calc(var(--cw)*1.4 + 24px + var(--bs)*1.35);justify-content:center}
+#player{min-height:calc(var(--cw)*1.4 + 8px + 2*var(--ph,8px) + var(--bs)*1.35);justify-content:center}
 #hands{width:100%;display:flex;justify-content:center;gap:8px;--pcw:var(--cw);--bs:max(20px,calc(var(--pcw)*.36))}
 #player{--bs:max(20px,calc(var(--cw)*.36))}
-.hand{position:relative;flex:0 1 auto;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px;border-radius:14px}
-#hands.multi{gap:6px}#hands.many{width:calc(100% - 15px)}@media not ((orientation:landscape) and (max-height:720px)){#player:has(.many){min-height:0}}#hands.many .hand{flex:1 1 0;padding:3px 2px 4px;gap:2px}#hands.multi:not(.many){gap:12px}
+.hand{position:relative;flex:0 1 auto;display:flex;flex-direction:column;align-items:center;gap:8px;padding:var(--hp,8px);border-radius:calc(var(--pcw)*.09 + var(--hp,8px))}   /* its corners run round the cards' own */
+#hands.multi{width:calc(100% - 26px)}#hands.many{gap:clamp(4px,1vw,14px)}@media not ((orientation:landscape) and (max-height:720px)){#player:has(.many){min-height:0}}#hands.many .hand{flex:none;min-width:var(--hw);max-width:var(--share);gap:max(4px,calc(var(--pcw)*.07));--ps:.05}#hands.multi:not(.many){gap:12px}
 .hand .cards{--w:var(--pcw)}
 /* the active hand's border: the same 8px gap on all four sides, a crisp gold line with a soft glow outside it */
 .hand.active{background:#f5c4510f;box-shadow:0 0 0 2px var(--gold),0 0 14px 1px #f5c45140}
 .hinfo{display:flex;align-items:center;justify-content:center;gap:6px;height:calc(var(--bs)*1.35);--cs:var(--bs)}
-.bets{display:flex;align-items:flex-end;gap:2px}
+.bets{position:relative;display:flex;align-items:flex-end;gap:calc(var(--cs)*.14)}#hands.multi .hinfo:has(.pile+.pile){--cs:min(var(--bs),var(--c2))}   /* two stacks side by side, clear of each other */
+#hands.onestack .hinfo:has(.pile+.pile){--cs:var(--bs)}#hands.onestack .pile+.pile{position:absolute;left:0;bottom:0;visibility:hidden}
 .hbet{font:600 12px/1 Rubik;color:var(--tint);white-space:nowrap;padding:5px 0}
 .badge{display:none;padding:5px 9px;border-radius:9px;white-space:nowrap;text-align:center;font:400 13px/1 Bungee,sans-serif;background:color-mix(in srgb,var(--deep) 93%,transparent);border:2px solid currentColor}
 .badge.show{display:block;animation:badge .25s cubic-bezier(.3,1.6,.5,1)}
@@ -166,14 +167,15 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .badge.win,.badge.blackjack{color:var(--win)}.badge.lose,.badge.bust{color:var(--lose)}.badge.push{color:var(--gold2)}
 /* two hands: one line like a single hand, only as wide as it needs. Three or four: total and chips on one line, bet or result under them;
    a result is taller than its line and uses the room below it, so nothing moves when it comes */
-#hands.many .hinfo{display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;align-items:center;gap:3px 4px;height:auto;width:100%;grid-template-rows:calc(var(--bs)*1.25) 14px}
+#hands.many .hinfo{display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;align-items:center;gap:3px var(--cg,4px);height:auto;width:calc(100% + 2*var(--hp) - 6px);flex:none;font-size:11.5px;grid-template-rows:calc(var(--bs)*1.25) calc(7px + .7em)}   /* the second line ends where the amount's figures do, so the frame's room below them is the room above the cards */
 #hands.many :is(.hbet,.badge){grid-column:1/-1;align-self:start;margin-top:2px}
-#hands.many .badge{margin-top:-5px;padding-inline:3px}
 #hands.multi .hbet{font-size:11.5px;text-align:center;max-width:100%}
 #hands.multi .badge{font-size:11px;padding:3px 5px;line-height:1.05}
+#hands.many .hand{--bs:max(17px,calc(var(--cw)*.36))}   /* on the smallest screens the chips give way before the cards do */
+#hands.many .badge{margin-top:-5px;padding-inline:3px}
+#hands.many .hbet{max-width:100%}   /* .hinfo is a little wider than the cards: a long amount and two stacks may use the room beside them */
 #hands.multi .badge small{display:block;margin-top:2px;font:700 1em/1 Rubik,sans-serif}
 #hands.multi .tot{height:20px;min-width:26px;padding:0 5px}
-#hands.multi .bets .pile+.pile{margin-left:calc(var(--cs)*-.5)}
 
 /* the bet place: an outline that hugs the stacks, one height whatever the bet, so the cards never change size as chips go on */
 .spot{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
@@ -183,8 +185,8 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .ring .row{--cs:calc(var(--cw)*var(--k,.56));display:flex;justify-content:center;align-items:flex-end;gap:calc(var(--cs)*.1)}
 .amt{height:22px;display:grid;align-content:center;font:700 15px/1 Rubik;color:var(--gold2)}
 /* chips of one stack lie on each other: every chip one thickness higher than the one under it */
-.pile{position:relative;flex:none;width:var(--cs);height:calc(var(--cs) + (var(--h) - 1)*var(--cs)*.075)}
-.pile .chip{position:absolute;left:0;bottom:calc(var(--j)*var(--cs)*.075);display:grid;place-items:center;font-size:calc(var(--cs)*.28/var(--ts,1));pointer-events:none}
+.pile{position:relative;flex:none;width:var(--cs);height:calc(var(--cs)*(1 + (var(--h) - 1)*var(--ps,.075)))}
+.pile .chip{position:absolute;left:0;bottom:calc(var(--j)*var(--cs)*var(--ps,.075));display:grid;place-items:center;font-size:calc(var(--cs)*.28/var(--ts,1));pointer-events:none}
 .pile .pk{position:absolute;top:-6px;right:-6px;font:700 11px/1 Rubik;color:var(--gold2);white-space:nowrap;padding:2px 4px;border-radius:6px;background:var(--rail);box-shadow:0 0 0 1px #f5c45188}
 /* what travels: chips and old cards, above everything but the Menu and a win screen */
 #fly{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}
@@ -288,7 +290,7 @@ dialog::backdrop{background:linear-gradient(transparent calc(100% - 60px),var(--
    usable height up to 700px (class set by layout() in js/app.js) */
   :where(.h700) #app{--gap:8px}
   :where(.h700) .ctl{gap:9px}
-  :where(.h700) .mid{gap:4px;padding:6px 0 2px}
+  :where(.h700) .mid{gap:4px;padding:6px 0 4px}
   :where(.h700) #arc.short{height:28px}
   :where(.h700) #msg{height:30px}
   :where(.h700) .phases{gap:7px}

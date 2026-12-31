@@ -21,11 +21,13 @@
 }
 @media (max-width:600px) and (orientation:portrait){#menu .sheet{--row:var(--safe-top)}}   /* a Menu that fills the screen: the same height as the header's buttons, which are 40px too */
 
+@media (max-width:389px){#hands.multi{width:calc(100% - 19px)}#hands.many .tot{min-width:23px;padding-inline:3px;font-size:calc(13px/var(--tb,1))}}@media (max-width:310px){#hands.multi{width:calc(100% - 15px)}}
+@media (orientation:landscape) and (max-height:340px){#table:has(.many) #arc.short{height:21px}#hands.many :is(.hinfo,.hbet){font-size:calc(11.5px/var(--tb,1))}}
 /* narrow: the outside of a folding phone */
 @media (max-width:330px){
   #msg{padding:0 1px}
   #insCtl .grid2{grid-template-columns:2fr 5fr}   /* Yes also carries the price */
-  #hands{gap:4px}#hands.multi .hand{padding:6px 1px;gap:5px}
+  #hands{gap:4px}#hands.many .badge{padding-inline:1px;letter-spacing:-.04em}
   .themes{grid-template-columns:1fr 1fr}
   #menu .mtab{font-size:13px}#menu .tiles.three{grid-template-columns:repeat(4,1fr)}#menu .tiles.three>*{grid-column:span 2}#menu .tiles.three>:last-child{grid-column:2/span 2}
   .themes.five{grid-template-columns:repeat(6,1fr)}.themes.five .theme{grid-column:span 2}.themes.five .theme:nth-child(4){grid-column:2/span 2}
@@ -33,21 +35,22 @@
 
 /* short: a small phone, or one with the browser's own bars around the game */
 /* usable height up to 620px (class set by layout() in js/app.js) */
+  @media (orientation:portrait){:where(.h700) #panel>div{padding-block:7px 8px}}   /* the cards need the height more */
   :where(.h620) #app{--gap:7px}
   :root:where(.h620){--fw:40px}
   :where(.h620) .ctl{gap:8px}:where(.h620) .deal{--d:50px}:where(.h620) .act{height:44px}.h620 .ask{font-size:calc(14px/var(--tb,1));line-height:1.2}
   :where(.h620) #table{padding-top:5px;--side-h:3px}
-  :where(.h620) .mid{gap:3px;padding:6px 0 1px}:where(.h620) #arc.short{height:24px}:where(.h620) #msg{height:26px}
-  :where(.h620) .hand{padding:5px 6px;gap:4px}
-  :where(.h620) #player{min-height:calc(var(--cw)*1.4 + 14px + var(--bs)*1.35)}
-  :where(.h620) .spot{gap:3px}:where(.h620) #table:has(.many) .mid{gap:0;padding-bottom:0}.h620 #hands.many .tot{align-self:start;height:18px}.h620 #hands.many .badge{font-size:calc(11px/var(--tb,1));margin-top:-6px;padding-block:2px;line-height:1}.h620 #hands.many .badge small{margin-top:1px}
+  :where(.h620) .mid{gap:3px;padding:6px 0 4px}:where(.h620) #arc.short{height:24px}:where(.h620) #msg{height:26px}
+  :where(.h620) .hand{gap:4px}
+  :where(.h620) #player{min-height:calc(var(--cw)*1.4 + 4px + 2*var(--ph,6px) + var(--bs)*1.35)}
+  :where(.h620) .spot{gap:3px}:where(.h620) #table:has(.many) .mid{gap:0;padding-bottom:3px}.h620 #hands.many .tot{align-self:start;height:18px}.h620 #hands.many :is(.hinfo,.hbet){font-size:calc(11.5px/var(--tb,1))}.h620 #hands.many .badge{font-size:calc(11px/var(--tb,1));margin-top:-6px;padding-block:2px;line-height:1}.h620 #hands.many .badge small{margin-top:1px}
 /* a very small phone with the tall three-button bar: the line on the felt goes (the Menu has the same rules), so the cards keep their size */
-@media (orientation:portrait){:where(.h540) #arc{display:none}.h540{--fw:32px}.h540 #app{--gap:5px}.h540 .ask{font-size:calc(13px/var(--tb,1));line-height:1.15}.h540 .ctl{gap:6px}.h540 .mid{gap:1px;padding:2px 0 0}.h540 .amt{height:18px}.h540 #player{min-height:calc(var(--cw)*1.4 + 10px + var(--bs)*1.35)}}
+@media (orientation:portrait){:where(.h540) #arc{display:none}.h540{--fw:32px}.h540 #app{--gap:4px}.h540 .ask{font-size:calc(13px/var(--tb,1));line-height:1.15}.h540 .ctl{gap:6px}.h540 .mid{gap:1px;padding:2px 0 3px}.h540 .amt{height:18px}.h540 #player{min-height:calc(var(--cw)*1.4 + 4px + 2*var(--ph,6px) + var(--bs)*1.35)}.h540 #player:has(.many){min-height:0}.h540 #panel>div{padding-block:6px}}
 
 
 /* on its side, or a low window: the table takes the right, everything else stands to the left of it (the same condition is SIDE in js/app.js) */
 @media (orientation:landscape) and (max-height:720px){
-  :root{--fw:clamp(34px,calc(9.2*var(--vh)),66px)}.mid{gap:clamp(2px,calc(.9*var(--vh)),6px);padding:clamp(4px,calc(1.1*var(--vh)),8px) 0 2px}
+  :root{--fw:clamp(34px,calc(9.2*var(--vh)),66px)}.mid{gap:clamp(2px,calc(.9*var(--vh)),6px);padding:clamp(4px,calc(1.1*var(--vh)),8px) 0 clamp(3px,calc(1.1*var(--vh)),4px)}
   #app{--gap:clamp(6px,calc(2*var(--vh)),14px);--over:calc(40*var(--u));max-width:1120px;display:grid;column-gap:clamp(10px,2vw,28px);
     grid-template:"head table" auto "ctl table" minmax(0,1fr) "panel table" auto/clamp(214px,36vw,370px) minmax(0,1fr)}
   .top{grid-area:head}
@@ -67,7 +70,7 @@
   .wide{height:clamp(52px,calc(15*var(--vh)),72px);font-size:calc(clamp(16px,calc(4*var(--vh)),21px)/var(--tb,1))}
   /* the felt */
   #arc{height:clamp(28px,calc(8.4*var(--vh)),60px)}#arc.short{height:clamp(24px,calc(5.2*var(--vh)),38px)}#msg{height:clamp(24px,calc(6.4*var(--vh)),34px)}.ph{--s:clamp(14px,calc(3.4*var(--vh)),22px)}
-  .hand{padding:4px 6px;gap:4px}#player{min-height:calc(var(--cw)*1.4 + 12px + var(--bs)*1.35)}
+  .hand{gap:4px}#player{min-height:calc(var(--cw)*1.4 + 4px + 2*var(--ph,6px) + var(--bs)*1.35)}
   #insCtl .grid2{grid-template-columns:3fr 5fr}   /* Yes also carries the price */
   /* the full moon */
   #cel .box{padding:6px 18px;transform:none}#cel .art{width:min(84px,calc(20*var(--vh)));height:min(84px,calc(20*var(--vh)));margin-bottom:2px}
@@ -82,7 +85,7 @@
   .deal{--d:104px;font-size:calc(24px/var(--tb,1))}.side{height:54px;border-radius:27px;font-size:17px}
   .act{height:84px;font-size:calc(23px/var(--tb,1))}.act small{font-size:13px}.act .ic{width:34px}.ask{font-size:16px}
   #panel small{font-size:12px}#panel b{font-size:20px}#panel>div{padding:12px 18px}
-  #msg{height:38px;font-size:19px}.tot{font-size:15px}.hbet{font-size:14px}.badge{font-size:15px}#hands.multi .hbet{font-size:13px}.dname{font-size:12px!important}.amt{font-size:18px}
+  #msg{height:38px;font-size:19px}.tot{font-size:15px}.hbet{font-size:14px}.badge{font-size:15px}#hands.multi .hbet,#hands.many .hinfo{font-size:13px}.dname{font-size:12px!important}.amt{font-size:18px}
 }
 
 /* big monitors and big upright tablets: the same screen, larger */
@@ -105,5 +108,6 @@
 @supports not (text-box:trim-both cap alphabetic){
   #hands.many .hbet{padding-block:3px}
   .h620 #hands.many .badge{padding-block:1px}.h620 #hands.many .badge small{margin-top:0}
-  .h540 #panel>div{padding-block:4px}
+  #hands.many .badge{padding-block:2px}
+  @media (orientation:portrait){:where(.h700) #panel>div{padding-block:5px 6px}.h540 #panel>div{padding-block:2px}}
 }
