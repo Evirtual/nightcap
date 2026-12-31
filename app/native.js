@@ -11,7 +11,7 @@
     dispatchEvent(new Event('resize'));
   };
   window.appBars();
-  // Back closes the Menu, then the celebration; on the puzzle it leaves the app (the puzzle and the clock are already saved)
+  // Back closes the Menu, then the celebration; on the table it leaves the app (the credit and the hand are already saved)
   window.appBack = () => {
     const dlg = document.querySelector('dialog[open]');
     if (dlg) { if (dlg.dispatchEvent(new Event('cancel', { cancelable: true }))) dlg.close(); return 'closed'; }

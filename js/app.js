@@ -429,7 +429,7 @@ function dealerMood() {
   if (st.phase === 'insurance' || st.phase === 'player') return 'idle';
   if (st.phase === 'dealer' || (revealing && st.phase === 'done')) return 'think';
   if (st.dealerBlackjack) return 'bold';
-  if (st.hands.some(h => E.isBlackjack(h.cards)) && st.net > 0) return 'shock';
+  if (st.hands.some(h => h.result === 'blackjack') && st.net > 0) return 'shock';
   return st.net > 0.004 ? 'sad' : st.net < -0.004 ? 'happy' : 'meh';
 }
 // the dealer's eyes follow what happens on the table, and what you touch, then look at you again
@@ -518,8 +518,9 @@ function renderTable(anim, wait = 0) {
   // insurance: half the bet on its line
   const I = $('ins'), hadIns = !I.hidden;
   I.hidden = !st.insurance || (!holeDown && !anim);
-  if (!I.hidden && !hadIns) { const p = stackOf(st.insurance), b = document.createElement('b'); b.textContent = fmt(st.insurance); I.replaceChildren(p, b); bNew.push(p);
-    if (sp) { b.style.visibility = 'hidden'; landed.set(p, () => { b.style.visibility = ''; }); } }
+  if (!I.hidden && !hadIns && holeDown && !anim) { I.replaceChildren(document.createElement('b')); insLabel(st); }   // a reload in the middle of the hand: its chips are gone already
+  else if (!I.hidden && !hadIns) { const p = stackOf(st.insurance), b = document.createElement('b'); b.textContent = fmt(st.insurance); I.replaceChildren(p, b); bNew.push(p);
+    if (sp) { I.style.visibility = 'hidden'; landed.set(p, () => { I.style.visibility = ''; }); } }
   layout();
 
   if (!sp) {
@@ -578,19 +579,29 @@ function lies(s) {
   if (st.hands.length > 1) setMsg(`Hand ${st.hands.findIndex(h => String(h.id) === he.dataset.id) + 1} of ${st.hands.length}: ${he.querySelector('.tot').textContent}`);
   else if (cards > 2) setMsg(`You have ${he.querySelector('.tot').textContent}`);
 }
+// what the insurance came to, on its line
+function insLabel(st) {
+  const b = $('ins').querySelector('b'), net = r2(st.insurancePaid - st.insurance);
+  b.textContent = `Insurance ${sfmt(net)}`; b.className = net > 0 ? 'win' : 'lose';
+}
+// lost chips go to the dealer, after `wait` ms
+function collect(box, wait = 60) {
+  const own = [...box.querySelectorAll('.pile')];
+  if (!own.length) return;
+  if (calm()) return own.forEach(p => p.remove());
+  for (const p of own) { flyPile(p, spot(p), bank(), 260, wait); later(wait, () => { p.style.visibility = 'hidden'; }); }
+  later(wait + 270, () => shift(box.closest('.hinfo') || box, () => own.forEach(p => p.remove())));
+}
 // a finished round in chips: lost bets go to the dealer; a win is paid beside its bet, then both go to you. `paid` when your chips have arrived
 function payOut(st, paid) {
   const hands = [...$('hands').querySelectorAll('.hand')], I = $('ins');
   const clear = () => { for (const h of hands) h.querySelector('.bets').replaceChildren(); };
-  if (st.insurance) {
-    const b = I.querySelector('b'), net = r2(st.insurancePaid - st.insurance);
-    b.textContent = `Insurance ${sfmt(net)}`; b.className = net > 0 ? 'win' : 'lose';
-  }
+  if (st.insurance) insLabel(st);
   if (calm()) { clear(); I.querySelector('.pile')?.remove(); return paid(); }
   let any = false;
   const one = (box, back, win, before) => {
+    if (!back) return collect(box);
     const own = [...box.querySelectorAll('.pile')];
-    if (!back) { for (const p of own) { const to = bank(); flyPile(p, spot(p), to, 260, 60); later(60, () => { p.style.visibility = 'hidden'; }); } later(330, () => shift(box.closest('.hinfo') || box, () => own.forEach(p => p.remove()))); return; }
     any = true;
     if (win > 0.004) {
       const w = stackOf(win); w.style.visibility = 'hidden';
@@ -845,6 +856,7 @@ function after(kind) {
   save();
   busy = true;
   renderUI(false);
+  if (st.phase === 'done') for (const h of document.querySelectorAll('.hand.active')) h.classList.remove('active');   // your turn is over: the dealer plays
   if (kind === 'deal') setMsg(shuffled ? 'New shoe shuffled. Good luck!' : 'Good luck!', 'gold', false);
   if (shuffled) { play('shuffle'); reshuffle(); }
   const t = renderTable(true, shuffled && !calm() ? 130 : 0);
@@ -854,7 +866,8 @@ function after(kind) {
     refreshInfo(true);
     // your credit goes up when the chips get there; it is saved already. A full moon covers the table, so nothing travels under it
     const arrived = () => { if (!pendingPay) return; pendingPay = 0; renderUI(); if ($('menu').open) { renderCreditMenu(); renderNow(); } };
-    if (done) { if (st.moonFull) pendingPay = 0; payOut(st, arrived); if (st.moonFull) skip(); }
+    if (done) { if (st.moonFull) pendingPay = 0; payOut(st, arrived); if (st.moonFull) while (jobs.length) skip(); }
+    else if (kind === 'ins' && st.insurance) { calm() ? insLabel(st) : later(250, () => insLabel(st)); collect($('ins'), 250); }   // no dealer Blackjack: insurance is settled now, before you play
     renderUI(); message();
     if ($('menu').open) { renderCreditMenu(); renderNow(); }   // it was opened while the cards were still moving
     if (done) {
@@ -869,11 +882,13 @@ function after(kind) {
 // the full moon waits for an open Menu to close: it would start behind it, unseen
 function fullMoon(o) {
   if (!$('menu').open) return celebrate(o);
-  $('menu').addEventListener('close', () => celebrate(o), { once: true });
+  const st = S.round;
+  $('menu').addEventListener('close', () => { if (S.round === st) celebrate(o); }, { once: true });   // not after a credit reset: the bonus is gone with it
 }
 // back to 5,000 free credits; never while a hand is in play, because its stake is already out of the credit
 function doReset() {
   if (busy || inRound()) return false;
+  skip();
   const before = S.credit;
   S.credit = START; S.stake = 0; S.lastNet = null; S.moon = { n: 0, min: null }; clearTable();
   save(); renderUI();
@@ -1011,7 +1026,7 @@ for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, 
 const toggleMute = () => { S.mute = !S.mute; save(); renderMute(); };
 $('muteBtn').onclick = toggleMute;
 $('sndSwitch').onclick = () => toggleMute();
-$('menuBtn').onclick = () => { renderCreditMenu(); renderNow(); showTab('play'); $('menu').showModal(); statusBar(); };
+$('menuBtn').onclick = () => { renderCreditMenu(); renderNow(); showTab('play'); $('menu').showModal(); mtabs[0].focus(); statusBar(); };   // the tab, not the scrolling sheet the browser would pick
 $('menu').addEventListener('cancel', e => { if (e.target === $('menu') && askClosed()) e.preventDefault(); });
 $('menu').addEventListener('close', () => { sample(false); statusBar(); });
 FULL.addEventListener('change', () => statusBar());   // turned over while the Menu is open
@@ -1028,8 +1043,9 @@ document.addEventListener('pointerup', e => { const b = e.target.closest('button
 addEventListener('keydown', e => {
   if ($('menu').open || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (busy && !e.repeat && 'hsdpyn '.includes(k)) { e.preventDefault(); return skip(); }
   const onButton = e.target.closest && e.target.closest('button');
+  if (e.repeat && 'hsdpynm enter'.includes(k)) return e.preventDefault();   // one press, one move: a key held down doesn't draw card after card
+  if (busy && ('hsdpyn '.includes(k) || k === 'enter' && !onButton)) { e.preventDefault(); return skip(); }
   if ((k === ' ' || k === 'enter')) { if (onButton) return; e.preventDefault(); return deal(); }
   const map = { h: () => act('hit'), s: () => act('stand'), d: () => act('double'), p: () => act('split'), y: () => insure(true), n: () => insure(false), m: toggleMute };
   if (map[k]) { e.preventDefault(); map[k](); }
@@ -1147,7 +1163,6 @@ function celNoLone(x) {
   const bad = () => { const r = celRows(x), w = r.reduce((a, b) => a + b, 0); return w > 1 && r.some(n => n < 2); };
   while (bad() && fs > 9 && k++ < 40) { fs -= .5; x.style.fontSize = fs + 'px'; }
 }
-// the title keeps to one line: smaller if it must
 const CEL_FAST = () => fast, CEL_TICK = () => play('chip', .35);
 const MOON_ART = '<svg viewBox="0 0 64 64"><defs><radialGradient id="cmG" cx="40%" cy="38%" r="65%"><stop offset="0" stop-color="#fffdf2"/><stop offset=".6" stop-color="#fff0bd"/><stop offset="1" stop-color="#e2b955"/></radialGradient></defs><circle cx="32" cy="32" r="24" fill="url(#cmG)"/><circle cx="24" cy="26" r="4.5" fill="#e8cf8a" opacity=".7"/><circle cx="38" cy="39" r="6" fill="#e8cf8a" opacity=".6"/><circle cx="40" cy="22" r="2.6" fill="#e8cf8a" opacity=".7"/><circle cx="26" cy="42" r="2.2" fill="#e8cf8a" opacity=".6"/><path d="M6 10l1.2 2.6 2.6 1.2-2.6 1.2L6 17.6l-1.2-2.6-2.6-1.2 2.6-1.2zM57 46l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill="#fff3c4"/></svg>';
 if (TEST) window.__bj = {

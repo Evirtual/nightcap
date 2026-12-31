@@ -556,6 +556,35 @@ function checkLayout(label) {
     }
     ok(!errors.length, errors.join());
   });
+  await t('one press is one move: a key held down neither draws card after card nor deals again; Enter ends the deal like Space', async () => {
+    const press = (k, repeat = false, on = W.document.body) => { const e = new W.KeyboardEvent('keydown', { key: k, repeat, bubbles: true, cancelable: true }); on.dispatchEvent(e); return e; };
+    await open(412, 915, fresh({ lastBet: 25 })); W.__bj.stack('2S 9H 3D TC 2H 3C 2C 3S 4D'.split(' ')); press(' '); await idle(); press('h'); await idle();
+    for (let i = 0; i < 5; i++) { press('h', true); await idle(); }
+    eq(W.__bj.S.round.hands[0].cards.length, 3, 'cards after one long press of H');
+    ok(press('Enter', true, $('hit')).defaultPrevented, 'Enter held on a button does not press it again');
+    press('s'); await idle(); const credit = W.__bj.S.credit; for (let i = 0; i < 5; i++) { press(' ', true); await idle(); }
+    eq(W.__bj.S.round.phase, 'done', 'Space held: no new round'); eq(W.__bj.S.credit, credit, 'credit');
+    await open(412, 915, fresh({ lastBet: 25 }), true); W.__bj.stack('TS 9H 7D 8C'.split(' ')); press('Enter'); ok(W.__bj.busy, 'dealing'); press('Enter'); ok(!W.__bj.busy, 'Enter ends the deal');
+  });
+  await t('insurance is settled when the dealer has no Blackjack: its chips go at once, the line says what it cost, also after a reload; and your frame goes when the dealer plays', async () => {
+    const press = k => W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true })), piles = () => W.document.querySelectorAll('#ins .pile').length;
+    const wait = async (f, m) => { for (let i = 0; i < 300 && !f(); i++) await sleep(10); ok(f(), m); };
+    await open(412, 915, fresh({ lastBet: 230 }), true); W.__bj.stack('TS AH 8D 5C 9C TH'.split(' ')); press(' '); await wait(() => !W.__bj.busy, 'dealt');
+    press('y'); eq(piles(), 1, 'half the bet on its line'); await wait(() => !W.__bj.busy && !piles(), 'the chips are gone before you play');
+    eq(W.__bj.S.round.phase, 'player', 'your turn'); eq(txt('ins'), 'Insurance \u2212115.00', 'the line');
+    await wait(() => !W.document.querySelector('#fly').childElementCount, 'nothing is left in the air');
+    await open(412, 915, null, true); eq(piles(), 0, 'chips after a reload'); eq(txt('ins'), 'Insurance \u2212115.00', 'the line after a reload');
+    ok(W.document.querySelector('.hand.active'), 'your turn: framed'); press('s'); ok(W.__bj.busy && !W.document.querySelector('.hand.active'), 'the dealer plays: no frame');
+    await wait(() => !W.__bj.busy, 'over'); eq(txt('ins'), 'Insurance \u2212115.00', 'the line at the end');
+  });
+  await t('the Menu opened with keys: the focus is on its tab, not a line around the sheet; a touched button keeps no mouse look; a gold button stays gold under the mouse', async () => {
+    await open(412, 915); $('menuBtn').focus(); $('menuBtn').click(); eq(W.document.activeElement.id, 'mt-play', 'focus');
+    const sheet = W.document.querySelector('#menu .sheet'); sheet.focus(); eq(W.getComputedStyle(sheet).outlineStyle, 'none', 'the sheet\u2019s outline');
+    const bare = [], gold = [];
+    const go = (rules, hover) => { for (const r of rules) { if (r.selectorText && /:hover/.test(r.selectorText)) { if (!hover) bare.push(r.selectorText); if (/\.side\.go/.test(r.selectorText)) gold.push(r.style.background); } if (r.cssRules) go(r.cssRules, hover || /hover: *hover/.test(r.conditionText || '')); } };
+    for (const s of W.document.styleSheets) { let r; try { r = s.cssRules; } catch { continue; } go(r, false); }
+    eq(bare.join(), '', 'mouse looks a touch screen would keep'); ok(gold.length && gold.every(g => /--gold/.test(g)), 'gold under the mouse');
+  });
   await t('Clear and Rebet: the chips go and come, the credit stays; a tap during the deal is not a move', async () => {
     await open(412, 915, fresh({ lastBet: 230 }), true); const piles = () => W.document.querySelectorAll('.ring .pile').length, press = k => W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true }));
     $('rebet').click(); eq(W.__bj.S.stake, 230, 'Rebet'); await sleep(400); eq(piles(), 3, 'its stacks');
