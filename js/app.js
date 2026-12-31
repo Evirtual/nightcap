@@ -328,44 +328,45 @@ function layout() {
   }
   fitAll();
 }
-// ---------- the shoe and the tray ----------
-$('shoe').innerHTML = '<svg viewBox="0 0 60 66"><path d="M2 60L7 4Q7.4 1 10.5 1H49.5Q52.6 1 53 4L58 60Q58 65 53 65H7Q2 65 2 60Z" fill="#1a1722" stroke="#000"/><path d="M9.5 26L11.3 6Q11.5 4 13.5 4H46.5Q48.5 4 48.7 6L50.5 26Z" fill="#3a3646"/><g class="cards-left"><rect x="11.5" width="37" height="22" fill="#e6ddca"/><path d="M11.5 2.5h37M11.5 5h37M11.5 7.5h37M11.5 10h37M11.5 12.5h37M11.5 15h37M11.5 17.5h37M11.5 20h37" stroke="#a3967a" stroke-width=".9"/></g><path d="M9.5 26L11.3 6Q11.5 4 13.5 4H27L18 26Z" fill="#fff" opacity=".12"/><path d="M7 25.5H53L55.5 58H4.5Z" fill="#0b0a10"/></svg><i class="deck"></i><svg viewBox="0 0 60 66"><path d="M3.4 57Q30 63 56.6 57L58 60Q58 65 53 65H7Q2 65 2 60Z" fill="#2f2b3a"/><path d="M3.6 57.5Q30 63.5 56.4 57.5" fill="none" stroke="#fff" stroke-opacity=".35"/><path d="M7 25.5H53" stroke="#fff" stroke-opacity=".22"/></svg>';
-$('tray').innerHTML = '<svg viewBox="0 0 60 66"><path d="M4 6Q4 1.5 8 1.5H52Q56 1.5 56 6L58 58Q58 62 54 62H6Q2 62 2 58Z" fill="#15131c" stroke="#000"/><path d="M8 6H52L53.5 55H6.5Z" fill="#0b0a10"/></svg><i class="deck"></i><svg viewBox="0 0 60 66"><path d="M2.2 54.5H57.8L58 58Q58 62 54 62H6Q2 62 2 58Z" fill="#2c2836"/><path d="M2.5 55H57.5" stroke="#fff" stroke-opacity=".3"/></svg>';
+// ---------- the pack new cards come from (#shoe) and the pile of used ones (#tray) ----------
+$('shoe').innerHTML = '<i class="deck"></i>';
+$('tray').innerHTML = '<i class="deck"></i><i class="loose"></i><i class="loose"></i>';   // the top card, and two that stick out from under it
+const deckAt = id => $(id).querySelector('.deck').getBoundingClientRect();
 let sweeping = 0;
 function renderShoe() {
   const sh = S.round ? S.round.shoe : S.shoe, all = R.decks * 52, dealt = sh ? sh.pos : 0;
   const out = document.querySelectorAll('#dCards .slot,#hands .slot').length + sweeping, gone = Math.max(0, dealt - out) / all;
-  $('shoe').querySelector('.cards-left').setAttribute('transform', `translate(0 ${(4 + 22 * dealt / all).toFixed(1)}) scale(1 ${(1 - dealt / all).toFixed(3)})`);
+  $('shoe').style.setProperty('--n', (1 - dealt / all).toFixed(3));
   $('tray').style.setProperty('--n', gone.toFixed(3));
   $('tray').querySelector('.deck').hidden = !gone;
 }
-// a card leaves the shoe face down, slides over the felt and turns over where it stays. Returns the moment it lies, in ms.
-// r: its place, z: its zoom, m: the shoe's place
+// a card leaves the top of the pack face down, slides over the felt and turns over where it stays. Returns the moment it lies, in ms.
+// r: its place, z: its zoom, m: the pack's place
 function dealIn(s, t, up, { r, z }, m) {
-  const k = m.width * .66 / r.width;
-  const dx = (m.left + m.width / 2 - r.left - r.width / 2) / z, dy = (m.top + m.height * .72 - r.top - r.height / 2) / z, from = `translate(${dx}px,${dy}px) scale(${k})`;
+  const k = m.width / r.width;
+  const dx = (m.left + m.width / 2 - r.left - r.width / 2) / z, dy = (m.top + m.height / 2 - r.top - r.height / 2) / z, from = `translate(${dx}px,${dy}px) scale(${k})`;
   s.style.visibility = 'hidden';
   later(t, () => { s.style.visibility = ''; look(s); cardSound(); });
   move(s, [{ transform: from }, { transform: 'none' }], 250, t, () => settle(s));
   if (up) { const c = s.firstChild; move(c, [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(180deg)', offset: .5 }, { transform: 'rotateY(0deg)' }], 350, t, () => settle(c), 'ease-out'); }
   return t + (up ? 350 : 250);
 }
-// a new shoe: the played cards go from the tray back into it
+// a new shoe: the used cards go from the pile back onto the pack
 function reshuffle() {
   if (!played) return;
-  const [g, a, n] = played, b = $('shoe').getBoundingClientRect();
-  g.style.cssText = `--sw:${$('tray').getBoundingClientRect().width}px;--n:${n};width:${a.width}px;height:${a.height}px;left:${a.left}px;top:${a.top}px`;
+  const [g, a, n] = played, b = deckAt('shoe'), x = a.left + a.width / 2, y = a.top + a.height / 2;   // the pile lies askew: only its middle is measured
+  g.style.cssText = `--sw:${b.width / .72}px;--n:${n};width:${b.width}px;height:${b.height}px;left:${x - b.width / 2}px;top:${y - b.height / 2}px`;
   FLY.append(g); look($('shoe'));
-  move(g, [{ transform: 'none' }, { transform: `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height * .3 - a.top - a.height / 2}px)` }], 240, 0, () => g.remove(), 'ease-in-out');
+  move(g, [{ transform: 'none' }, { transform: `translate(${b.left + b.width / 2 - x}px,${b.top + b.height / 2 - y}px)` }], 240, 0, () => g.remove(), 'ease-in-out');
 }
-// the dealer sweeps the old cards, face down, to the tray; the next round doesn't wait for it
+// the dealer sweeps the old cards, face down, onto the pile; the next round doesn't wait for it
 function sweep() {
   const old = [...document.querySelectorAll('#dCards .slot,#hands .slot')];
   if (!old.length || calm()) return;
-  const m = $('tray').getBoundingClientRect(), tx = m.left + m.width / 2, ty = m.top + m.height * .52;
+  const m = deckAt('tray'), w = deckAt('shoe').width, tx = m.left + m.width / 2, ty = m.top + m.height / 2;
   const at = old.map(s => s.getBoundingClientRect());   // nothing moves on them any more: skip() came first
   old.forEach((s, i) => {
-    const r = at[i], k = m.width * .66 / r.width, down = s.classList.contains('down'), c = s.firstChild;
+    const r = at[i], k = w / r.width, down = s.classList.contains('down'), c = s.firstChild;
     s.style.cssText = `--w:${r.width}px;left:${r.left}px;top:${r.top}px;margin:0`;
     s.removeAttribute('aria-label'); FLY.append(s); sweeping++;
     move(s, [{ transform: 'none' }, { transform: `translate(${tx - r.left - r.width / 2}px,${ty - r.top - r.height / 2}px) rotate(${(i % 3 - 1) * 5}deg) scale(${k})` }], 230, i * 9, () => { s.remove(); sweeping--; renderShoe(); }, 'ease-in-out');
@@ -531,7 +532,7 @@ function renderTable(anim, wait = 0) {
   }
   // what was there already moves over to its new place
   const place = new Map([...D.children, ...H.querySelectorAll('.slot')].map(s => { const r = s.getBoundingClientRect(); return [s, { r, z: r.width / s.offsetWidth || 1 }]; }));
-  const shoe = $('shoe').getBoundingClientRect(), bAt = bNew.map(p => spot(p)), mine = bNew.length ? purse() : null;
+  const shoe = deckAt('shoe'), bAt = bNew.map(p => spot(p)), mine = bNew.length ? purse() : null;
   let t = wait;
   for (const [s, a] of was) {
     if (!place.has(s)) continue;
