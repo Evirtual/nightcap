@@ -301,7 +301,7 @@ function layout() {
     if (n && n < 3) half = Math.max(half, (hs[n - 1].offsetLeft + hs[n - 1].offsetWidth - hs[0].offsetLeft) / 2);
     // the table is round at your side: hands that reach far out stand higher, so that the gold line round a hand (2px) stays 7px clear of the table's own (1.5px)
     const x = Math.min(1, Math.max(0, half - 2) / (T.clientWidth / 2));   // (its corners are round)
-    lift = +Math.max(0, (rimX - rim) * (1 - Math.sqrt(1 - x * x)) + (n > 2 ? 13.5 : 10.5) - low).toFixed(1);   // three or four results hang a little lower than their hands
+    lift = +Math.max(0, (rimX - rim) * (1 - Math.sqrt(1 - x * x)) + (n < 3 ? 10.5 : side || free <= 620.5 ? 13.5 : 23.5) - low).toFixed(1);   // three or four results hang lower than their hands (on a short screen they are tucked in, css/fit.css)
     put($('player'), 'margin-bottom', lift + 'px');
   };
   place();
