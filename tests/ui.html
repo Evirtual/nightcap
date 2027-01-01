@@ -32,12 +32,13 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
 const eq = (a, b, m) => { if (a !== b) throw new Error(`${m}: got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`); };
 const fresh = (over = {}) => JSON.stringify({ v: 1, credit: 5000, stake: 0, lastBet: 0, lastNet: null, mute: true, shoe: null, round: null, ...over });
 
-// Android's text size setting multiplies every font size and every line height in px, but no box. ui.html?text=85 runs every test that way
+// Android's text size setting multiplies every font size and every line height in px, but no box,
+// and it leaves words in a drawing (svg) alone: the table's curved words. ui.html?text=85 runs every test that way
 const TEXT = +new URLSearchParams(location.search).get('text') || 100, READ = 12 * Math.min(1, TEXT / 100) - .01;   // READ: the smallest type; smaller only where the phone asks for smaller text
 function scaleText(k) {
   const go = rules => { for (const r of rules) {
     const s = r.style;
-    if (s) {
+    if (s && !/^#arc \.a\d$/.test(r.selectorText)) {
       const raw = !s.getPropertyValue('font-size') && s.getPropertyValue('font').match(/^(\d+ )(.+)\/(\S+) (\D.*)$/);   // a font with a var() in it is kept as it was written
       if (raw) s.setProperty('font', `${raw[1]}calc((${raw[2]}) * ${k})/${/px/.test(raw[3]) ? `calc(${raw[3]} * ${k})` : raw[3]} ${raw[4]}`);
       else for (const p of ['font-size', 'line-height']) { const v = s.getPropertyValue(p); if (/px|v[wh]|cq|var\(/.test(v)) s.setProperty(p, `calc((${v}) * ${k})`, s.getPropertyPriority(p)); }
@@ -1120,6 +1121,28 @@ function checkLayout(label) {
       const off = $('muteBtn').getAttribute('aria-label') === 'Sound off';
       eq(!!$('muteX'), off, off ? 'X while off' : 'no X while on');
     }
+  });
+
+  await t('the curved words on the table are whole, and the same at every text size of the phone', async () => {
+    const faults = []; let n = 0;
+    for (const [w, h] of [[280, 653], [360, 740], [411, 918], [800, 1280], [568, 320], [918, 411], [1366, 768]]) for (const k of TEXT === 100 ? [1, .85, 1.15, 1.3, 2] : [1]) {
+      await open(w, h); if (k !== 1) { scaleText(k); W.dispatchEvent(new W.Event('resize')); } await sleep(20);
+      const arc = $('arc'), box = arc.viewBox.baseVal;
+      for (const [cls, size] of [['a1', 21], ['a2', 10.5]]) {
+        const el = arc.querySelector('.' + cls); if (!el.checkVisibility({ visibilityProperty: true })) continue; n++;
+        const cs = W.getComputedStyle(el), say = m => faults.push(`${w}\u00d7${h} ${Math.round(k * TEXT)}% .${cls}: ${m}`), px = parseFloat(cs.fontSize);
+        if (Math.abs(px - size) > .05) say(`letters of ${px.toFixed(1)}, not ${size}`);
+        // a letter past the end of the curve is not drawn at all
+        const air = (W.document.querySelector(el.firstElementChild.getAttribute('href')).getTotalLength() - el.getComputedTextLength()) / 2;
+        if (air < 6) say(`${air.toFixed(1)} left at each end of the curve`);
+        // the feet and the tops of the first and the last letter, inside the drawing
+        pen.font = `${cs.fontWeight} 200px ${cs.fontFamily}`; const cap = pen.measureText('H').actualBoundingBoxAscent / 200 * px;
+        for (const i of [0, el.getNumberOfChars() - 1]) { const r = el.getRotationOfChar(i) * Math.PI / 180;
+          for (const p of [el.getStartPositionOfChar(i), el.getEndPositionOfChar(i)]) for (const up of [0, cap]) { const x = p.x + up * Math.sin(r), y = p.y - up * Math.cos(r), d = Math.min(x, box.width - x, y, box.height - y); if (d < 1) say(`letter ${i + 1} is ${d.toFixed(1)} from the edge`); } }
+      }
+    }
+    ok(n >= (TEXT === 100 ? 40 : 7), 'only ' + n + ' lines were measured');
+    ok(!faults.length, faults.length + ' off: ' + faults.slice(0, 12).join('; '));
   });
 
   // one page load per size; animations are jumped to their end instead of waited for

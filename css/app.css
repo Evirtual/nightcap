@@ -9,7 +9,7 @@
 *{text-wrap-style:pretty}
 button,button *,td,td *,th,th *,h1,h2,h3,label,label *{text-wrap-style:balance}
 /* the phone's text size: --ts is 1 at 100%, --tb the same but never under 1 (js/app.js measures this line). Text drawn to fit its card, chip or big button
-   divides by it, so it doesn't outgrow what it is on */
+   divides by it, so it doesn't outgrow what it is on. Not the curved words on the table: the phone's text size leaves words in a drawing (svg) alone */
 #textsize{position:absolute;visibility:hidden;width:0;overflow:hidden;font-size:10px;line-height:100px}#textsize::before{content:"x"}
 :root{color-scheme:dark;--ink:#f6eedb;--gold:#f5c451;--gold2:#ffe39a;--win:#5fe08a;--lose:#ff7a7a;--cw:64px;--gap:14px}
 /* table themes: [data-theme] sits on <html>, and on each swatch so it can show its own colours */
@@ -89,8 +89,8 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 /* the print on the felt. Its letters stand on a curve of a fixed length, so they don't grow with the phone's text size */
 .print{position:relative;width:100%;display:grid;justify-items:center}
 #arc{width:100%;max-width:440px;height:clamp(40px,calc(7.4*var(--vh)),70px);display:block}
-#arc .a1{font:400 calc(21px/var(--ts,1)) Bungee,sans-serif;fill:var(--gold);letter-spacing:1px}
-#arc .a2{font:600 calc(10.5px/var(--ts,1)) Rubik,sans-serif;fill:color-mix(in srgb,var(--tint) 80%,transparent);letter-spacing:1.1px}
+#arc .a1{font:400 21px Bungee,sans-serif;fill:var(--gold);letter-spacing:1px}
+#arc .a2{font:600 10.5px Rubik,sans-serif;fill:color-mix(in srgb,var(--tint) 80%,transparent);letter-spacing:1.1px}
 #arc.short{height:clamp(25px,calc(4.6*var(--vh)),43px)}#arc.short .a2{display:none}
 /* insurance lies on its printed line, half your bet */
 #ins{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:7px;padding:3px 10px 4px;border-radius:12px;background:color-mix(in srgb,var(--deep) 94%,transparent);--cs:max(18px,calc(var(--cw)*.24));white-space:nowrap}
