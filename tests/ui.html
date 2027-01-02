@@ -1134,6 +1134,14 @@ function checkLayout(label) {
     eq(writes.join(', '), '', 'written again'); mo.disconnect();
   });
 
+  await t('the felt and the dealer\u2019s face are drawn apart from what moves on the table', async () => {
+    // on one layer with the cards, all the felt's shading was drawn again whenever a card started or stopped moving: 44 pictures a second on a Pixel 6, 57 apart
+    await open(412, 915); const cs = e => W.getComputedStyle(e), T = cs($('table')), r = rect($('felt')), b = rect($('table'));
+    for (const id of ['felt', 'dav']) eq(cs($(id)).willChange, 'transform', id + ' has a layer of its own');
+    eq(T.backgroundImage + ' ' + T.boxShadow, 'none none', 'the table itself draws nothing');
+    for (const k of ['left', 'top', 'right', 'bottom']) ok(Math.abs(r[k] - b[k]) < .1, 'the felt covers the table: ' + k);
+  });
+
   await t('sound off shows an X beside the speaker; sound on shows none', async () => {
     await open(412, 923);
     for (let i = 0; i < 2; i++) {
