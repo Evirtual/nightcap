@@ -4,6 +4,8 @@ const KEY = 'nightcap21', START = 5000;
 const TEST = new URLSearchParams(location.search).has('test');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = id => document.getElementById(id);
+// written only when it is different: the same words written again are laid out and drawn again
+const say = (e, t) => { if (e.textContent !== t) e.textContent = t; };
 const r2 = x => Math.round(x * 100) / 100;
 const NF = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });   // made once: toLocaleString builds one per call, every frame of a count-up
 const fmt = x => NF.format(r2(x));
@@ -207,7 +209,7 @@ function updateSpot() {
   const sp = $('hands').querySelector('.spot');
   if (!sp) return;
   const there = Math.max(0, r2(S.stake - coming));   // what lies there: chips on their way are counted when they land
-  sp.querySelector('.amt').textContent = there ? fmt(there) : '';
+  say(sp.querySelector('.amt'), there ? fmt(there) : '');
   const ring = sp.querySelector('.ring'), piles = chipsFor(there), key = piles.map(p => p.join('x')).join(',');
   if (ring.dataset.key === key) return;
   ring.dataset.key = key;
@@ -391,8 +393,8 @@ function sweep() {
 const liveCodes = C => [...C.children].filter(s => s.dataset.live && s.dataset.code).map(s => s.dataset.code);
 // '7/17' while a choice is open; once the round is over a hand just counts as its best total
 function setTot(b, codes, settled) {
-  if (!codes.length) { b.textContent = ''; b.className = 'tot'; return; }
-  b.textContent = settled ? String(E.total(codes).total) : E.label(codes);
+  if (!codes.length) { say(b, ''); b.className = 'tot'; return; }
+  say(b, settled ? String(E.total(codes).total) : E.label(codes));
   b.className = 'tot' + (E.total(codes).total > 21 ? ' bust' : '');
 }
 const RES = { blackjack: 'Blackjack', win: 'Win', push: 'Push', lose: 'Lose', bust: 'Bust' };
@@ -524,7 +526,7 @@ function renderTable(anim, wait = 0) {
     });
     while (C.children.length > h.cards.length) C.lastChild.remove();
     const amt = he.querySelector('.hbet'), bet = fmt(h.bet), more = sp && amt.textContent !== bet;
-    if (!more) amt.textContent = bet;
+    if (!more) say(amt, bet);
     else if (!amt.textContent) { amt.textContent = bet; amt.style.visibility = 'hidden'; }   // it shows when its chips land; a double shows the first bet until then
     // the bet: one stack, a second one beside it for a double. A round that is over and paid has none
     const B = he.querySelector('.bets'), want = holeDown || anim ? h.doubled ? 2 : 1 : 0;
@@ -645,7 +647,7 @@ function payOut(st, paid) {
 function setMsg(text, tone = '', now = true) {   // now = false: layout() follows and fits it
   const m = $('msg');
   m.className = tone;
-  m.firstElementChild.textContent = text;
+  say(m.firstElementChild, text);
   if (now) fitMsg();
 }
 // a text that is wider than its room gets smaller letters, down to `min` px. The room is its own box, or `room` where the box grows with the text
@@ -719,17 +721,18 @@ function wake(box, on) { for (const b of box.querySelectorAll('.act')) if (b.que
 document.addEventListener('pointerdown', ev => { const b = ev.target.closest && ev.target.closest('#playCtl .act'); if (b && !b.disabled) { b.classList.remove('wake', 'tap'); void b.offsetWidth; b.classList.add('tap'); } });
 function renderUI(now = true) {   // now = false: layout() follows and fits the numbers
   const st = S.round, ph = st && st.phase !== 'done' ? st.phase : 'bet';
-  const broke = ph === 'bet' && !S.stake && S.credit < R.min;
+  const broke = ph === 'bet' && !S.stake && S.credit < R.min, still = busy && !$('playCtl').classList.contains('off');   // still: your turn goes on
   show('betCtl', ph === 'bet' && !broke); show('playCtl', ph === 'player'); show('insCtl', ph === 'insurance'); show('brokeCtl', broke);
   if (broke) $('brokeAsk').textContent = `Credit ${fmt(S.credit)} is below the ${fmt(R.min)} minimum bet. Credits are free.`;
   const max = maxBet();
   chips.forEach(b => { b.disabled = busy || S.stake + +b.dataset.v > max + 1e-9; });
   $('clear').disabled = busy || !S.stake;
   const rb = $('rebet');
-  if (S.stake > 0) { rb.textContent = '\u00d72'; rb.dataset.mode = 'x2'; rb.disabled = busy || S.stake * 2 > max + 1e-9; rb.title = 'Double the bet'; }
-  else { rb.textContent = 'Rebet'; rb.dataset.mode = 'rebet'; rb.disabled = busy || !S.lastBet || S.lastBet > max + 1e-9; rb.title = S.lastBet ? `Bet ${fmt(S.lastBet)} again` : 'No bet to repeat yet'; }
+  if (S.stake > 0) { say(rb, '\u00d72'); rb.dataset.mode = 'x2'; rb.disabled = busy || S.stake * 2 > max + 1e-9; rb.title = 'Double the bet'; }
+  else { say(rb, 'Rebet'); rb.dataset.mode = 'rebet'; rb.disabled = busy || !S.lastBet || S.lastBet > max + 1e-9; rb.title = S.lastBet ? `Bet ${fmt(S.lastBet)} again` : 'No bet to repeat yet'; }
   $('deal').disabled = busy || S.stake < R.min;
-  if (ph === 'player') {
+  // while the cards of your move are on their way the buttons stay as they are: dimmed and lit again they would blink at every press
+  if (ph === 'player' && !still) {
     $('hit').disabled = $('std').disabled = busy;
     $('dbl').disabled = busy || !E.canDouble(st, S.credit);
     $('spl').disabled = busy || !E.canSplit(st, S.credit);
@@ -747,15 +750,14 @@ function renderUI(now = true) {   // now = false: layout() follows and fits the 
       : E.isBlackjack(st.hands[0].cards) ? `Even money: insurance locks in +${fmt(st.bet)}. Without it: +${fmt(st.bet * 1.5)}, or a push if the dealer has Blackjack`
       : `Insurance costs ${fmt(c)} and pays 2 to 1 if the dealer has Blackjack`;
   }
-  $('vCredit').textContent = fmt(S.credit - pendingPay);
-  $('vBet').textContent = fmt(st ? st.staked : S.stake);
+  say($('vCredit'), fmt(S.credit - pendingPay));
+  say($('vBet'), fmt(st ? st.staked : S.stake));
   const res = $('vRes');
   const hideRes = (st && st.phase !== 'done') || revealing || S.lastNet == null;
-  res.textContent = hideRes ? '\u2014' : sfmt(S.lastNet);
+  say(res, hideRes ? '\u2014' : sfmt(S.lastNet));
   res.className = hideRes ? '' : S.lastNet > 0.004 ? 'pos' : S.lastNet < -0.004 ? 'neg' : '';
   updateSpot();
   renderMoon();
-  renderMute();
   if (now) fitNumbers();
 }
 function renderMoon() {
@@ -1077,7 +1079,7 @@ addEventListener('keydown', e => {
 addEventListener('resize', () => layout());
 RM.addEventListener?.('change', () => layout());
 
-applyTheme();
+applyTheme(); renderMute();
 renderTable(false); refreshInfo(true); renderUI(); message(); warmUp(500);
 document.fonts?.ready.then(layout);
 

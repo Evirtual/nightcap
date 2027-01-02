@@ -1114,6 +1114,26 @@ function checkLayout(label) {
     sel.removeAllRanges(); $('menuClose').click();
   });
 
+  await t('a press leaves alone what it does not change: nothing blinks', async () => {
+    await open(412, 915, fresh(), true);
+    const writes = []; let now = '';
+    const mo = new W.MutationObserver(l => { for (const r of l) writes.push(now + ': #' + (r.target.nodeType === 3 ? r.target.parentElement : r.target).closest('[id]').id); });
+    for (const id of ['muteBtn', 'vRes', 'rebet', 'dTot']) mo.observe($(id), { childList: true, subtree: true, characterData: true });
+    const press = async (what, f) => { now = what; const before = writes.length; f(); await sleep(0); return writes.slice(before); };
+    W.document.querySelector('.chip[data-v="100"]').click(); await idle(); writes.length = 0;   // (Rebet becomes \u00d72 with the first chip)
+    await press('a second chip', () => W.document.querySelector('.chip[data-v="100"]').click()); await idle();
+    eq(writes.join(', '), '', 'written again');
+    // Hit: the buttons keep their look while the card is on its way
+    W.__bj.stack(['8S', '6H', '5D', 'TC', '2H', '2C', '2D']); $('deal').click(); await idle(); writes.length = 0;
+    for (const k of ['hit', 'hit']) {
+      now = k; $(k).click(); ok(W.__bj.busy, 'the card is on its way');
+      for (const b of ['hit', 'std']) ok(!$(b).disabled, `${b} is dimmed while the card comes`);
+      const cards = W.__bj.S.round.hands[0].cards.length; $('hit').click(); eq(W.__bj.S.round.hands[0].cards.length, cards, 'no second card while the first is coming');
+      await idle(); ok($('dbl').disabled, 'Double is over after the first card');
+    }
+    eq(writes.join(', '), '', 'written again'); mo.disconnect();
+  });
+
   await t('sound off shows an X beside the speaker; sound on shows none', async () => {
     await open(412, 923);
     for (let i = 0; i < 2; i++) {
