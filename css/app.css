@@ -50,15 +50,18 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
    a card shows its near edge, shadows fall down and a little to the right. */
 #table{--rim:11px;--pad:4px;--side-h:6px;flex:1;position:relative;z-index:1;isolation:isolate;display:grid;grid-template-rows:auto 1fr auto;padding:10px var(--pad) 5px;
   border:var(--rim) solid transparent;border-radius:20px 20px 50% 50%/20px 20px var(--curve,56px) var(--curve,56px);
-  --hi:color-mix(in srgb,var(--rail) 66%,var(--tint));--lo:color-mix(in srgb,var(--rail) 70%,#000);
+  --hi:color-mix(in srgb,var(--rail) 66%,var(--tint));--lo:color-mix(in srgb,var(--rail) 70%,#000)}
+/* the table itself, under everything on it, is a picture of its own (will-change): a card that starts or stops moving, or a number that changes,
+   redraws the things on the table but not all this shading, which cost a phone most of its drawing during a hand */
+#felt{position:absolute;inset:calc(-1*var(--rim));z-index:-1;will-change:transform;pointer-events:none;border:var(--rim) solid transparent;border-radius:inherit;
   background:radial-gradient(90% 70% at 50% 40%,var(--f1) 0,var(--f2) 45%,var(--f3) 80%,var(--f4) 100%) padding-box,
     linear-gradient(175deg,var(--hi),var(--rail) 26px calc(100% - 34px),color-mix(in srgb,var(--rail) 80%,var(--tint)) calc(100% - 12px),var(--rail)) border-box;
   /* on the felt: a gold cord and the rim's shadow; outside: the rim's near side and the shadow on the floor */
   box-shadow:inset 0 0 0 1.5px #f5c45199,inset 2px 5px 9px #000a,inset 0 0 60px #0006,0 var(--side-h) 0 -1px var(--lo),0 calc(var(--side-h) + 1px) 0 -1px #000,0 calc(var(--side-h) + 6px) 14px #000a}
-#table::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.08;
+#felt::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.08;
   background:repeating-radial-gradient(circle at 50% 40%,#fff 0 1px,transparent 1px 4px)}
 /* the seam of the padded rim */
-#table::after{content:"";position:absolute;inset:calc(var(--rim)*-.62);border:1px dashed color-mix(in srgb,var(--gold) 38%,transparent);pointer-events:none;
+#felt::after{content:"";position:absolute;inset:calc(var(--rim)*-.62);border:1px dashed color-mix(in srgb,var(--gold) 38%,transparent);pointer-events:none;
   border-radius:16px 16px 50% 50%/16px 16px var(--curve,56px) var(--curve,56px)}
 .zone{position:relative;display:flex;flex-direction:column;align-items:center}
 .tot{display:inline-grid;place-items:center;min-width:34px;height:22px;padding:0 8px;border-radius:11px;background:var(--deep);border:1px solid #f5c45188;color:var(--gold2);font:700 13px/1 Rubik;letter-spacing:0}
@@ -193,10 +196,11 @@ button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 #fly>*{position:absolute;margin:0;will-change:transform}
 
 /* the dealer stands behind the table: head and shoulders over its straight edge, which hides the rest.
-   DEALER at the table's left end, the dealer's total at its right end, both clear above it. --u: one unit of the drawing */
+   DEALER at the table's left end, the dealer's total at its right end, both clear above it. --u: one unit of the drawing.
+   The face is a picture of its own (will-change), so moving eyes redraw nothing else */
 :root{--fw:clamp(50px,calc(7.4*var(--vh)),80px);--u:calc(var(--fw)/44)}
 #dbox{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;width:calc(100% - 20px);margin:4px auto calc(-1*var(--gap) - 4*var(--u))}
-#dav{--hue:var(--gold2);width:calc(52*var(--u));height:calc(44*var(--u))}
+#dav{will-change:transform;--hue:var(--gold2);width:calc(52*var(--u));height:calc(44*var(--u))}
 #dbox .dname{justify-self:start;padding-left:12px;height:22px;font:600 10px/1 Rubik;letter-spacing:.16em;text-transform:uppercase;color:var(--tint);display:grid;align-content:center}
 #dTot{justify-self:end;margin-right:12px}
 #dbox .dname,#dTot{margin-bottom:calc(4*var(--u) + 7px)}

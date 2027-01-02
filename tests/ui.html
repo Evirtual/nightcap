@@ -299,7 +299,7 @@ function checkLayout(label) {
   });
   await t('table theme: picking one recolours the table, is saved and survives a reload', async () => {
     await open(412, 923);
-    const felt = () => W.getComputedStyle($('table')).backgroundImage;
+    const felt = () => W.getComputedStyle($('felt')).backgroundImage;
     const midnight = felt();
     eq(W.document.documentElement.dataset.theme, 'midnight', 'default');
     $('menuBtn').click(); await sleep(30);
